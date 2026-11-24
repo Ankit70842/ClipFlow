@@ -34,7 +34,7 @@ def test_duplicate_and_foreign_key_constraints_are_enforced(tmp_path):
 def test_failed_migration_rolls_back_all_ddl_and_version(tmp_path,monkeypatch):
     db=Database(tmp_path/'migration.db')
     db.migrate()
-    broken=tmp_path/'002_broken.sql'
+    broken=tmp_path/'999_broken.sql'
     broken.write_text('CREATE TABLE partial_change(id TEXT); THIS IS NOT SQL;')
     original=Path.glob
     def migrations(path,pattern,*args,**kwargs):

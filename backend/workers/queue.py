@@ -21,6 +21,7 @@ class Queue:
         now = timestamp()
         conn.execute('INSERT INTO error_logs VALUES(?,?,?,?,?,?)',
                      (str(uuid4()), job_id, level, message, now, now))
+        conn.execute('DELETE FROM error_logs WHERE id IN (SELECT id FROM error_logs ORDER BY created_at DESC LIMIT -1 OFFSET 2000)')
 
     def control(self, action):
         with self.db.connect() as conn:
@@ -49,9 +50,41 @@ class Queue:
             if conn.execute("SELECT count(*) FROM processing_jobs WHERE status IN ('pending','running','retry_scheduled')").fetchone()[0] >= 1000:
                 raise ValueError('Queue limit reached; finish or cancel existing jobs')
             job_id = str(uuid4())
-            conn.execute('INSERT INTO processing_jobs VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',
+            conn.execute('INSERT INTO processing_jobs(id,idempotency_key,kind,status,attempts,max_retries,retry_delay,duration,available_at,last_error,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',
                          (job_id,key,kind,'pending',0,max_retries,retry_delay,duration,self.clock(),None,now,now))
             self.log(conn, 'Harmless demonstration job queued', job_id)
+            conn.commit()
+        return self.get(job_id)
+
+    def schedule_discovery(self,provider_id,force=False):
+        now=self.clock()
+        with self.db.connect() as conn:
+            conn.execute('BEGIN IMMEDIATE')
+            provider=conn.execute('SELECT * FROM discovery_providers WHERE id=?',(provider_id,)).fetchone()
+            if provider is None:
+                raise KeyError(provider_id)
+            if not provider['enabled'] or provider['mode']=='offline adapter':
+                raise ValueError('Provider is disabled or has no authenticated live integration')
+            if conn.execute('SELECT state FROM automation_settings').fetchone()[0]!='running':
+                raise ValueError('Start or resume automation before discovering')
+            existing=conn.execute("SELECT * FROM processing_jobs WHERE operation='discovery' AND provider_id=? AND status IN ('pending','running','retry_scheduled')",(provider_id,)).fetchone()
+            if existing:
+                return dict(existing)
+            if provider['backoff_until']>now:
+                if force:
+                    raise ValueError('Provider is in backoff; wait until its next allowed request')
+                return None
+            if not force and provider['next_run']>now:
+                return None
+            if conn.execute("SELECT count(*) FROM processing_jobs WHERE status IN ('pending','running','retry_scheduled')").fetchone()[0]>=1000:
+                raise ValueError('Queue limit reached')
+            job_id=str(uuid4())
+            created=timestamp()
+            conn.execute('''INSERT INTO processing_jobs(id,idempotency_key,kind,status,max_retries,retry_delay,duration,available_at,created_at,updated_at,operation,provider_id)
+                VALUES(?,?,'demo_success','pending',3,10,0,?,?,?,'discovery',?)''',
+                (job_id,'discovery:'+provider_id+':'+str(uuid4()),now,created,created,provider_id))
+            conn.execute('UPDATE discovery_providers SET next_run=?,updated_at=? WHERE id=?',(now+provider['interval_seconds'],created,provider_id))
+            self.log(conn,'Discovery job queued: '+provider_id,job_id)
             conn.commit()
         return self.get(job_id)
 
@@ -78,19 +111,24 @@ class Queue:
             conn.commit()
         return self.get(row['id'])
 
-    def finish(self, job, interrupted=False):
+    def finish(self, job, interrupted=False, error=None, retry_after=None):
         with self.db.connect() as conn:
             conn.execute('BEGIN IMMEDIATE')
             current = conn.execute('SELECT * FROM processing_jobs WHERE id=?', (job['id'],)).fetchone()
             if current['status'] != 'running':
                 return  # Cancellation wins over late completion.
-            failed = interrupted or current['kind'] == 'demo_fail' or (current['kind'] == 'demo_fail_once' and current['attempts'] == 1)
-            error = ('Worker interrupted; recovered safely' if interrupted else 'Synthetic demonstration failure') if failed else None
+            failed = bool(error) or interrupted or current['kind'] == 'demo_fail' or (current['kind'] == 'demo_fail_once' and current['attempts'] == 1)
+            error = error or (('Worker interrupted; recovered safely' if interrupted else 'Synthetic demonstration failure') if failed else None)
             status = ('retry_scheduled' if current['attempts'] <= current['max_retries'] else 'failed') if failed else 'completed'
             delay = min(3600, current['retry_delay'] * 2 ** max(0,current['attempts']-1))
+            if retry_after is not None:
+                delay=max(delay,min(86400,retry_after))
+            if current['operation']=='discovery':
+                provider=conn.execute('SELECT backoff_until FROM discovery_providers WHERE id=?',(current['provider_id'],)).fetchone()
+                delay=max(delay,provider['backoff_until']-self.clock())
             conn.execute('UPDATE processing_jobs SET status=?,available_at=?,last_error=?,updated_at=? WHERE id=?',
                          (status,self.clock()+delay,error,timestamp(),job['id']))
-            self.log(conn, error or 'Demonstration job completed',job['id'],'error' if failed else 'info')
+            self.log(conn, error or ('Discovery job completed' if current['operation']=='discovery' else 'Demonstration job completed'),job['id'],'error' if failed else 'info')
             conn.commit()
 
     def recover(self):
@@ -118,7 +156,16 @@ class Queue:
     def retry_failed(self):
         with self.db.connect() as conn:
             conn.execute('BEGIN IMMEDIATE')
-            result = conn.execute("UPDATE processing_jobs SET status='pending',attempts=0,last_error=NULL,available_at=?,updated_at=? WHERE status='failed'",(self.clock(),timestamp()))
-            self.log(conn,f'Operator retried {result.rowcount} failed jobs')
+            retried=0
+            for job in conn.execute("SELECT * FROM processing_jobs WHERE status='failed' ORDER BY created_at LIMIT 1000").fetchall():
+                available=self.clock()
+                if job['operation']=='discovery':
+                    provider=conn.execute('SELECT * FROM discovery_providers WHERE id=?',(job['provider_id'],)).fetchone()
+                    if not provider['enabled'] or conn.execute("SELECT 1 FROM processing_jobs WHERE provider_id=? AND status IN ('pending','running','retry_scheduled')",(job['provider_id'],)).fetchone():
+                        continue
+                    available=max(available,provider['backoff_until'])
+                conn.execute("UPDATE processing_jobs SET status='pending',attempts=0,last_error=NULL,available_at=?,updated_at=? WHERE id=?",(available,timestamp(),job['id']))
+                retried+=1
+            self.log(conn,f'Operator retried {retried} failed jobs')
             conn.commit()
-            return result.rowcount
+            return retried
