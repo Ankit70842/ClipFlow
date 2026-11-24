@@ -1,0 +1,124 @@
+"""Durable queue: transactions serialize claims with automation controls."""
+from datetime import datetime, timezone
+import time
+from uuid import uuid4
+from backend.database import Database
+
+
+def timestamp():
+    return datetime.now(timezone.utc).isoformat()
+
+
+class Queue:
+    def __init__(self, db: Database, clock=time.time):
+        self.db, self.clock = db, clock
+
+    def state(self):
+        with self.db.connect() as conn:
+            return dict(conn.execute('SELECT * FROM automation_settings WHERE id=1').fetchone())
+
+    def log(self, conn, message, job_id=None, level='info'):
+        now = timestamp()
+        conn.execute('INSERT INTO error_logs VALUES(?,?,?,?,?,?)',
+                     (str(uuid4()), job_id, level, message, now, now))
+
+    def control(self, action):
+        with self.db.connect() as conn:
+            conn.execute('BEGIN IMMEDIATE')
+            state = conn.execute('SELECT state FROM automation_settings WHERE id=1').fetchone()[0]
+            transitions = {'start': ('idle', 'emergency_stopped'), 'pause': ('running',), 'resume': ('paused',)}
+            if action != 'emergency_stop' and (action not in transitions or state not in transitions[action]):
+                raise ValueError(f'Cannot {action} automation while {state}')
+            target = {'start': 'running', 'resume': 'running', 'pause': 'paused', 'emergency_stop': 'emergency_stopped'}[action]
+            conn.execute('UPDATE automation_settings SET state=?,updated_at=? WHERE id=1', (target,timestamp()))
+            if action == 'emergency_stop':
+                conn.execute("UPDATE processing_jobs SET status='cancelled',updated_at=? WHERE status='running'", (timestamp(),))
+            self.log(conn, f'Automation {target}')
+            conn.commit()
+        return self.state()
+
+    def enqueue(self, kind, key, max_retries=2, retry_delay=2, duration=1):
+        now = timestamp()
+        with self.db.connect() as conn:
+            conn.execute('BEGIN IMMEDIATE')
+            existing = conn.execute('SELECT * FROM processing_jobs WHERE idempotency_key=?', (key,)).fetchone()
+            if existing:
+                if (existing['kind'],existing['max_retries'],existing['retry_delay'],existing['duration']) != (kind,max_retries,retry_delay,duration):
+                    raise ValueError('Idempotency key already used with different parameters')
+                return dict(existing)
+            if conn.execute("SELECT count(*) FROM processing_jobs WHERE status IN ('pending','running','retry_scheduled')").fetchone()[0] >= 1000:
+                raise ValueError('Queue limit reached; finish or cancel existing jobs')
+            job_id = str(uuid4())
+            conn.execute('INSERT INTO processing_jobs VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',
+                         (job_id,key,kind,'pending',0,max_retries,retry_delay,duration,self.clock(),None,now,now))
+            self.log(conn, 'Harmless demonstration job queued', job_id)
+            conn.commit()
+        return self.get(job_id)
+
+    def get(self, job_id):
+        with self.db.connect() as conn:
+            row = conn.execute('SELECT * FROM processing_jobs WHERE id=?', (job_id,)).fetchone()
+            if row is None:
+                raise KeyError(job_id)
+            return dict(row)
+
+    def list(self, limit=100, offset=0):
+        with self.db.connect() as conn:
+            return [dict(r) for r in conn.execute('SELECT * FROM processing_jobs ORDER BY created_at DESC LIMIT ? OFFSET ?', (limit,offset))]
+
+    def claim(self):
+        with self.db.connect() as conn:
+            conn.execute('BEGIN IMMEDIATE')
+            if conn.execute('SELECT state FROM automation_settings').fetchone()[0] != 'running':
+                return None
+            row = conn.execute("SELECT * FROM processing_jobs WHERE status IN ('pending','retry_scheduled') AND available_at<=? ORDER BY available_at,created_at LIMIT 1", (self.clock(),)).fetchone()
+            if row is None:
+                return None
+            conn.execute("UPDATE processing_jobs SET status='running',attempts=attempts+1,updated_at=? WHERE id=?", (timestamp(),row['id']))
+            conn.commit()
+        return self.get(row['id'])
+
+    def finish(self, job, interrupted=False):
+        with self.db.connect() as conn:
+            conn.execute('BEGIN IMMEDIATE')
+            current = conn.execute('SELECT * FROM processing_jobs WHERE id=?', (job['id'],)).fetchone()
+            if current['status'] != 'running':
+                return  # Cancellation wins over late completion.
+            failed = interrupted or current['kind'] == 'demo_fail' or (current['kind'] == 'demo_fail_once' and current['attempts'] == 1)
+            error = ('Worker interrupted; recovered safely' if interrupted else 'Synthetic demonstration failure') if failed else None
+            status = ('retry_scheduled' if current['attempts'] <= current['max_retries'] else 'failed') if failed else 'completed'
+            delay = min(3600, current['retry_delay'] * 2 ** max(0,current['attempts']-1))
+            conn.execute('UPDATE processing_jobs SET status=?,available_at=?,last_error=?,updated_at=? WHERE id=?',
+                         (status,self.clock()+delay,error,timestamp(),job['id']))
+            self.log(conn, error or 'Demonstration job completed',job['id'],'error' if failed else 'info')
+            conn.commit()
+
+    def recover(self):
+        # Called only after the process lock has been acquired, before starting the worker.
+        for job in self.list_running():
+            self.finish(job, interrupted=True)
+
+    def list_running(self):
+        with self.db.connect() as conn:
+            return [dict(r) for r in conn.execute("SELECT * FROM processing_jobs WHERE status='running'")]
+
+    def cancel(self, job_id):
+        with self.db.connect() as conn:
+            conn.execute('BEGIN IMMEDIATE')
+            row = conn.execute('SELECT status FROM processing_jobs WHERE id=?',(job_id,)).fetchone()
+            if row is None:
+                raise KeyError(job_id)
+            if row['status'] not in ('pending','running','retry_scheduled'):
+                raise ValueError('Only active jobs can be cancelled')
+            conn.execute("UPDATE processing_jobs SET status='cancelled',updated_at=? WHERE id=?",(timestamp(),job_id))
+            self.log(conn,'Job cancelled',job_id)
+            conn.commit()
+        return self.get(job_id)
+
+    def retry_failed(self):
+        with self.db.connect() as conn:
+            conn.execute('BEGIN IMMEDIATE')
+            result = conn.execute("UPDATE processing_jobs SET status='pending',attempts=0,last_error=NULL,available_at=?,updated_at=? WHERE status='failed'",(self.clock(),timestamp()))
+            self.log(conn,f'Operator retried {result.rowcount} failed jobs')
+            conn.commit()
+            return result.rowcount
