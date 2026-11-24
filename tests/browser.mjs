@@ -2,7 +2,7 @@
 import { chromium } from "../frontend/node_modules/playwright/index.mjs";
 import assert from "node:assert/strict";
 import { mkdirSync, existsSync, writeFileSync } from "node:fs";
-const output = new URL("../docs/screenshots/", import.meta.url);
+const output = new URL(process.env.CLIPFLOW_SCREENSHOT_DIR||"../docs/screenshots/", import.meta.url);
 mkdirSync(output, { recursive: true });
 const cached =
   process.env.LOCALAPPDATA +
@@ -105,8 +105,10 @@ try {
       .getByRole("button", { name: "Run demo job", exact: true })
       .click();
     await page
-      .locator("tbody .badge.completed")
+      .locator("tbody tr")
+      .filter({hasText:'Demo Success'})
       .first()
+      .getByText('Completed',{exact:true})
       .waitFor({ timeout: 10000 });
   });
   await page

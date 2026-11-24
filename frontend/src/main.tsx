@@ -31,6 +31,9 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import "./style.css";
+import { DiscoveryWorkbench } from "./discovery/Workbench";
+import { DiscoverySettings } from "./discovery/Settings";
+import { FutureCandidates } from "./discovery/Candidates";
 
 const pages: [string, LucideIcon][] = [
   ["Overview", LayoutDashboard],
@@ -45,6 +48,8 @@ const pages: [string, LucideIcon][] = [
   ["System Logs", Terminal],
 ];
 type Job = {
+  operation?: string;
+  provider_id?: string;
   id: string;
   kind: string;
   status: string;
@@ -258,8 +263,17 @@ function App() {
                   <WandSparkles size={17} />
                 </span>
                 <span>
-                  <strong>{pretty(j.kind)}</strong>
-                  <small>{j.id.slice(0, 8)} · Harmless test</small>
+                  <strong>
+                    {j.operation === "discovery"
+                      ? "Discovery · " + j.provider_id
+                      : pretty(j.kind)}
+                  </strong>
+                  <small>
+                    {j.id.slice(0, 8)} ·{" "}
+                    {j.operation === "discovery"
+                      ? "Metadata only"
+                      : "Harmless test"}
+                  </small>
                 </span>
               </td>
               <td>
@@ -343,7 +357,7 @@ function App() {
           </div>
         </div>
         <div className="sidebar-footer">
-          ClipFlow <span>Foundation · v0.1</span>
+          ClipFlow <span>Discovery · v0.2</span>
         </div>
       </aside>
       <div className="body">
@@ -414,8 +428,8 @@ function App() {
           <div className="foundation-note">
             <ShieldCheck size={17} />
             <span>
-              <strong>Foundation mode</strong> · Real integrations are not
-              connected. Publishing is disabled.
+              <strong>Discovery mode</strong> · Real platform integrations are
+              not connected. Publishing is disabled.
             </span>
             <label>
               <input
@@ -450,7 +464,7 @@ function App() {
                       ? "Emergency stop is active. No new jobs can start."
                       : state === "paused"
                         ? "New jobs are paused. Active work can finish."
-                        : "Ready when you are. Start to process demonstration jobs."}
+                        : "Ready when you are. Start discovery and local demonstration jobs."}
                 </p>
               </div>
               {controls}
@@ -458,6 +472,26 @@ function App() {
           )}
           {page === "Overview" && (
             <>
+              <div className="discovery-stats overview-discovery">
+                <span>
+                  <strong>{count.discovered_creators || 0}</strong> creators
+                  discovered
+                </span>
+                <span>
+                  <strong>{count.queued_candidates || 0}</strong> candidate
+                  handoffs
+                </span>
+                <span>
+                  <strong>{count.rights_blocked || 0}</strong> creators need
+                  permission
+                </span>
+                <button
+                  className="text-button"
+                  onClick={() => nav("Discovered Clips")}
+                >
+                  Open discovery
+                </button>
+              </div>
               <section className="metrics">
                 {metrics.map(([label, value, caption, Icon]) => (
                   <article className="metric" key={label}>
@@ -627,7 +661,7 @@ function App() {
                   <span className="dot" /> Connected to local workspace
                 </span>
                 <span>
-                  {count.failed_jobs || 0} failed jobs · Step 1 foundation
+                  {count.failed_jobs || 0} failed jobs · Step 2 discovery
                 </span>
               </div>
             </>
@@ -693,8 +727,8 @@ function App() {
               <hr />
               <h2>Publishing stays disabled</h2>
               <p>
-                Platform integrations and automatic schedules are not
-                implemented in this foundation.
+                Discovery schedules run for enabled synthetic and local
+                providers. Platform publishing integrations remain disabled.
               </p>
             </section>
           )}
@@ -703,7 +737,7 @@ function App() {
               <h2>Local environment</h2>
               <dl>
                 <dt>Application</dt>
-                <dd>ClipFlow 0.1.0 · Step 1</dd>
+                <dd>ClipFlow 0.2.0 · Step 2</dd>
                 <dt>Connection</dt>
                 <dd>Loopback only · {location.origin}</dd>
                 <dt>Database</dt>
@@ -726,12 +760,19 @@ function App() {
             </section>
           )}
           {page === "System Logs" && <Logs />}
+          {page === "Processing Queue" && <FutureCandidates />}
+          {page === "Settings" && <DiscoverySettings />}
+          {["Streamers", "Discovered Clips"].includes(page) && (
+            <DiscoveryWorkbench key={page} page={page} />
+          )}
           {![
             "Overview",
             "Processing Queue",
             "Automation",
             "Settings",
             "System Logs",
+            "Streamers",
+            "Discovered Clips",
           ].includes(page) && <Collection page={page} demo={demo} />}
           <footer className="main-footer">
             ClipFlow Studio{" "}
