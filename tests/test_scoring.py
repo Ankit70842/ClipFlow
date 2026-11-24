@@ -7,4 +7,5 @@ def test_fast_recent_clip_outranks_old_total_views_without_fake_metrics():
     assert recent['score']>old['score']
     assert recent['components']['engagement']['value'] is None
     assert recent['components']['engagement']['points']==0
+    assert recent['trend']=='emerging' and old['trend']=='not_emerging'
     assert 0<=recent['score']<=100

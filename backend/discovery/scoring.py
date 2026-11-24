@@ -31,6 +31,7 @@ def score_clip(*,views=None,age_hours=None,velocity=None,likes=None,comments=Non
         'points':round((value or 0)*weight/total*100,2),'missing':value is None}
         for (name,value),weight in ((item,weights[item[0]]) for item in signals.items())}
     return {'score':round(min(100,sum(c['points'] for c in components.values())),2),
+            'trend':'emerging' if age_hours is not None and age_hours<=24 and velocity is not None and velocity>=1000 and views is not None and audience and views/audience>=.5 else 'not_emerging',
             'confidence':round(sum(weights[k] for k,v in signals.items() if v is not None)/total,3),
             'components':components,'velocity_basis':'observed delta' if velocity is not None else 'unavailable',
             'missing':[k for k,v in signals.items() if v is None]}

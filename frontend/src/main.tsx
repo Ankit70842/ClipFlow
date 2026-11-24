@@ -459,7 +459,7 @@ function App() {
                 </div>
                 <p>
                   {state === "running"
-                    ? "Your local demonstration worker is running."
+                    ? "Your local discovery and demonstration worker is running."
                     : state === "emergency_stopped"
                       ? "Emergency stop is active. No new jobs can start."
                       : state === "paused"
@@ -524,7 +524,7 @@ function App() {
                   {queueTable}
                   <div className="panel-footer">
                     <span>
-                      <ShieldCheck size={14} /> Demonstration jobs only
+                      <ShieldCheck size={14} /> Metadata discovery and demo jobs
                     </span>
                     <button
                       className="text-button"
@@ -712,10 +712,11 @@ function App() {
             <section className="panel padded">
               <h2>Worker behavior</h2>
               <p>
-                Start enables local job claims. Pause stops new claims and lets
-                active work finish. Resume continues paused work. Emergency stop
-                cancels running jobs and blocks processing. Queued jobs stay
-                saved.
+                Start enables local job claims. Pause stops new claims and
+                discovery at its next metadata boundary; active demo jobs can
+                finish. Resume continues paused work. Emergency stop cancels
+                running jobs and blocks discovery and processing. Queued jobs
+                stay saved.
               </p>
               <button
                 className="secondary"
@@ -839,7 +840,7 @@ const collections: Record<string, [string, string, string]> = {
   "Publishing Calendar": [
     "scheduled_posts",
     "Nothing scheduled",
-    "Scheduling and platform publishing are disabled in Step 1.",
+    "Publishing schedules and platform publishing are disabled in Step 2.",
   ],
   Analytics: [
     "analytics_snapshots",
@@ -907,7 +908,7 @@ function Collection({ page, demo }: { page: string; demo: boolean }) {
           <Clapperboard size={36} />
           <h2>{config[1]}</h2>
           <p>{config[2]}</p>
-          <span className="badge">Step 1 · Prepared interface</span>
+          <span className="badge">Future module · Prepared interface</span>
         </div>
       )}
     </section>
@@ -940,8 +941,8 @@ function Logs() {
     <section className="panel padded">
       <h2>System activity</h2>
       <p>
-        Latest 100 persisted events. Job failures use synthetic messages and
-        contain no credentials.
+        Latest 100 persisted events. Provider failures use safe error codes;
+        credentials and raw provider responses are not logged.
       </p>
       {error && <p role="alert">{error}</p>}
       {logs.map((l) => (

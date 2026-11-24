@@ -1,9 +1,9 @@
 # Module map
 
-| Capability | Contract | Step 1 status |
+| Capability | Contract | Current status |
 |---|---|---|
-| Source providers | backend/providers/contracts.py: SourceProvider | Interface, no scraping/downloading |
-| Discovery | backend/pipeline/contracts.py: ClipDiscovery | Interface |
+| Source providers | backend/providers/models.py: MetadataProvider | Working deterministic synthetic/local/submission inbox providers; external adapters offline only |
+| Discovery | backend/discovery/engine.py | Working persistent scheduling, metadata refresh, identity dedupe and candidate selection |
 | Highlights | HighlightAnalysis | Interface |
 | Transcription | Transcription | Interface |
 | Commentary | CommentaryGeneration | Interface; substantive original analysis required |
@@ -13,4 +13,4 @@
 | Credentials | CredentialStore / WindowsCredentialStore | Fail-closed Windows adapter placeholder |
 | Background workers | backend/workers | Working persistent demonstration queue |
 
-No interface-only component claims operational functionality. Real providers must be implemented and tested in subsequent steps, with permission checks on entry and immediately before publication. Automation is not evidence of authorization. Provider outputs and future model responses are untrusted data and must never become executable code or shell arguments.
+Scoring and candidate handoffs are implemented under backend/discovery. Rights, discovery settings, provider health, history and outreach drafts have functional API/UI surfaces. No interface-only component claims operational functionality. External live providers must be authenticated and tested in subsequent steps, with permission checks on entry and immediately before publication. Automation is not evidence of authorization. Provider outputs and future model responses are untrusted data and must never become executable code or shell arguments.

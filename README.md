@@ -1,6 +1,10 @@
 # ClipFlow
 
-Private Windows content operations studio. **Step 1 foundation only.** FastAPI, React, TypeScript, Vite, SQLite and a durable local worker. No accounts, API keys, subscriptions or model downloads required. No real footage is downloaded or published.
+Private Windows content operations studio. **Step 2: automatic discovery and ranking.** FastAPI, React, TypeScript, Vite, SQLite and a durable local worker. No accounts, API keys, subscriptions or model downloads required. No footage is downloaded, edited or published.
+
+Open **Discovered Clips** or **Streamers**, click **Start discovery automation**, and leave the app running. Enabled synthetic and local providers discover, rank and select candidates every 30 minutes. **Discover now** queues an immediate metadata check. Fictional synthetic records are labelled; local media rights start unknown. Candidate handoffs wait for Step 3 and appear in Processing Queue. Use **Providers & history**, **Discovery settings**, **Explain score**, and **Manage permission** for controls and evidence. Publishing stays disabled.
+
+For local files, use `media/inbox/` and optional `.mp4.clipflow.json` sidecars. See [discovery guide](docs/discovery.md) for metadata, scoring formulas, rights states, polling and budgets. Existing Step 1 data upgrades automatically through additive migrations. The previous default database may be emergency-stopped from verification; Start explicitly enables automation.
 
 ## Launch on this computer
 
@@ -13,7 +17,7 @@ cd C:\Users\Ankit\Documents\Smth\clipflow
 .\.venv\Scripts\python.exe launcher.py
 ```
 
-Keep the launcher window open. Press **Ctrl+C** for a clean shutdown. Emergency stop blocks processing but leaves the application running. The initial state is idle; click **Start automation**, then **Run demo job** to exercise the worker. **Test retry** in Processing Queue fails once intentionally, schedules a retry, then completes. Synthetic demo view changes only illustrative metrics/rows; it does not seed the database. Controls always operate the real local queue.
+Keep the launcher window open. Press **Ctrl+C** for a clean shutdown. Emergency stop blocks discovery and processing but leaves the application running. A fresh database starts idle; Start automation enables scheduled discovery. **Run demo job** and **Test retry** still exercise the original worker demo handlers. The overview's Synthetic demo view changes illustrative metrics/rows only; stored discovery results have their own source labels. Controls always operate the real local queue.
 
 ```powershell
 # Check without starting; no installation happens automatically.
@@ -61,6 +65,8 @@ Real browser tests require the app running with an isolated database:
 .\.venv\Scripts\python.exe launcher.py --no-browser --database .cache/browser/clipflow.db
 # Terminal 2
 node tests/browser.mjs
+# Step 2 browser suite, using a separate isolated database:
+node tests/browser-step2.mjs
 ```
 
 The browser runner reuses cached Chromium build 1255 when present; otherwise it uses Playwright's installed browser. On a different machine without a browser cache, run `frontend\node_modules\.bin\playwright.cmd install chromium` once. The runner saves screenshots to `docs/screenshots/`. Browser tests expect no real source-clip records and automation idle or emergency-stopped. Use a new test database if that condition changes.
@@ -71,8 +77,8 @@ For frontend-only iteration, start the backend with the launcher, then run `npm.
 
 - Loopback binding, trusted Host validation, exact Origin allowlist, required custom mutation header, no permissive CORS, restrictive security headers and no embedded credentials.
 - Private local use trusts the Windows account. There is no multi-user login or protection against malicious software already running as that user. Never bind it to a public interface or tunnel it to the Internet.
-- Publishing is disabled in the database and rights gate. No production job type can be submitted. Permission evidence, commercial reuse, commentary authorization, streamer matching, revocation and expiry must pass before a future real pipeline can accept content.
+- Publishing is disabled in the database and rights gate. Only demo and metadata-discovery operations execute. Permission evidence, commercial reuse, commentary authorization, streamer matching, platform scope, restrictions, revocation and expiry gate future candidate handoffs.
 - Credential storage is a documented, fail-closed Windows Credential Manager interface, not an operational secret-storage adapter yet.
-- Interfaces reserve future discovery, analysis, transcription, commentary, rendering, publishing and analytics. Their dashboard pages explicitly describe their current limits.
+- Discovery and ranking work for synthetic and local providers. External provider adapters use injected offline fixtures and cannot be enabled for live access. Analysis, transcription, commentary, rendering, publishing and analytics ingestion remain future modules.
 
-See [Step 1 report](docs/step-1-report.md), [architecture](docs/architecture.md), [module map](docs/modules.md) and [review findings](docs/reviews.md).
+See [Step 2 completion report](docs/step-2-report.md), [discovery guide](docs/discovery.md), [Step 2 review](docs/reviews-step2.md), and the preserved [Step 1 report](docs/step-1-report.md).

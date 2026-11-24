@@ -127,6 +127,7 @@ export type ClipRow = {
   available: number;
   canonical_url: string | null;
   explanation: {
+    trend?: string;
     confidence: number;
     velocity_basis: string;
     missing: string[];

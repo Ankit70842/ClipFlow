@@ -1,0 +1,142 @@
+{
+  "recent_fast_growth": {
+    "score": 78.42,
+    "trend": "emerging",
+    "confidence": 0.88,
+    "components": {
+      "views": {
+        "value": 0.6799,
+        "weight": 8,
+        "points": 5.44,
+        "missing": false
+      },
+      "velocity": {
+        "value": 0.9446,
+        "weight": 24,
+        "points": 22.67,
+        "missing": false
+      },
+      "freshness": {
+        "value": 0.9439,
+        "weight": 14,
+        "points": 13.21,
+        "missing": false
+      },
+      "engagement": {
+        "value": null,
+        "weight": 12,
+        "points": 0.0,
+        "missing": true
+      },
+      "relative": {
+        "value": 0.5104,
+        "weight": 10,
+        "points": 5.1,
+        "missing": false
+      },
+      "duration": {
+        "value": 1,
+        "weight": 8,
+        "points": 8.0,
+        "missing": false
+      },
+      "category": {
+        "value": 1.0,
+        "weight": 8,
+        "points": 8.0,
+        "missing": false
+      },
+      "reliability": {
+        "value": 1.0,
+        "weight": 6,
+        "points": 6.0,
+        "missing": false
+      },
+      "metadata": {
+        "value": 1.0,
+        "weight": 5,
+        "points": 5.0,
+        "missing": false
+      },
+      "novelty": {
+        "value": 1.0,
+        "weight": 5,
+        "points": 5.0,
+        "missing": false
+      }
+    },
+    "velocity_basis": "observed delta",
+    "missing": [
+      "engagement"
+    ]
+  },
+  "older_high_views": {
+    "score": 51.76,
+    "trend": "not_emerging",
+    "confidence": 1.0,
+    "components": {
+      "views": {
+        "value": 1.0,
+        "weight": 8,
+        "points": 8.0,
+        "missing": false
+      },
+      "velocity": {
+        "value": 0.4032,
+        "weight": 24,
+        "points": 9.68,
+        "missing": false
+      },
+      "freshness": {
+        "value": 0.0312,
+        "weight": 14,
+        "points": 0.44,
+        "missing": false
+      },
+      "engagement": {
+        "value": 0.1938,
+        "weight": 12,
+        "points": 2.33,
+        "missing": false
+      },
+      "relative": {
+        "value": 0.4582,
+        "weight": 10,
+        "points": 4.58,
+        "missing": false
+      },
+      "duration": {
+        "value": 0.7167,
+        "weight": 8,
+        "points": 5.73,
+        "missing": false
+      },
+      "category": {
+        "value": 1.0,
+        "weight": 8,
+        "points": 8.0,
+        "missing": false
+      },
+      "reliability": {
+        "value": 1.0,
+        "weight": 6,
+        "points": 6.0,
+        "missing": false
+      },
+      "metadata": {
+        "value": 1.0,
+        "weight": 5,
+        "points": 5.0,
+        "missing": false
+      },
+      "novelty": {
+        "value": 0.4,
+        "weight": 5,
+        "points": 2.0,
+        "missing": false
+      }
+    },
+    "velocity_basis": "observed delta",
+    "missing": []
+  }
+}

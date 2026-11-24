@@ -383,6 +383,14 @@ export function DiscoveryWorkbench({ page }: { page: string }) {
                           {Math.round(c.explanation.confidence * 100)}% data
                           coverage
                         </small>
+                        {c.explanation.trend === "emerging" && (
+                          <small>
+                            Emerging ·{" "}
+                            {c.explanation.velocity_basis === "observed delta"
+                              ? "observed"
+                              : "proxy"}
+                          </small>
+                        )}
                       </td>
                       <td>
                         <span>
@@ -517,6 +525,13 @@ export function DiscoveryWorkbench({ page }: { page: string }) {
               </button>
             </div>
             <p>{detail.title}</p>
+            {detail.explanation.trend === "emerging" && (
+              <p>
+                Emerging trend heuristic: recent growth is high relative to this
+                creator's audience. The velocity basis below identifies whether
+                it is observed or a proxy.
+              </p>
+            )}
             <p>
               Velocity: {detail.explanation.velocity_basis}. Missing metrics:{" "}
               {detail.explanation.missing.join(", ") || "none"}. Score is an
