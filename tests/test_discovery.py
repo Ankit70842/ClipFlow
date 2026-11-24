@@ -121,6 +121,25 @@ def test_local_files_need_explicit_rights_and_expiry_blocks(engine):
     file.rename(root/'renamed.mp4')
     run(engine,'local')
     assert engine.clips()['total']==1
+    (root/'renamed.mp4').unlink()
+    run(engine,'local')
+    assert engine.clips()['items'][0]['available']==0
+
+
+def test_canonical_and_metadata_duplicate_aliases_survive_restart(engine):
+    from backend.discovery.identity import canonical_url
+    from backend.providers.models import Page
+    source=SyntheticProvider(count=1,clock=engine.clock).clips().items[0]
+    class Aliases(SyntheticProvider):
+        def clips(self,cursor=None,limit=100):
+            return Page((source,source.model_copy(update={'external_id':'alias','url':source.url+'?utm_source=test'})))
+    engine.providers['synthetic']=Aliases()
+    result=run(engine)
+    assert engine.clips()['total']==1
+    assert result['duplicates']==1
+    assert canonical_url('https://youtu.be/abc?feature=share')==canonical_url('https://www.youtube.com/shorts/abc?utm_source=x')
+    reopened=DiscoveryEngine(engine.db,engine.queue,media_root=engine.media_root,clock=engine.clock,providers=engine.providers)
+    assert run(reopened)['discovered']==0
 
 
 def test_large_dataset_is_bounded_and_selection_obeys_budgets(engine):
@@ -145,3 +164,23 @@ def test_future_platform_restrictions_and_outreach_drafts(engine):
     assert not any(c['streamer_id']==unknown['streamer_id'] for c in engine.candidates())
     drafts=engine.permissions.outreach()
     assert drafts and all(not d['sent'] and 'written authorization' in d['draft'] for d in drafts)
+
+
+def test_expiration_and_processing_history_block_selection(engine):
+    from datetime import datetime,timezone
+    engine.configure(engine.config().model_copy(update={'daily_limit':0}))
+    run(engine)
+    creator=engine.creators(rights='authorized')['items'][0]
+    engine.permissions.update(creator['streamer_id'],PermissionChange(status='authorized',evidence='Time limited synthetic test permission',platforms=['youtube'],commercial_reuse=True,commentary_allowed=True,expires_at=datetime.fromtimestamp(engine.clock()+60,timezone.utc)))
+    clock=engine.clock()
+    engine.permissions.clock=lambda:clock+120
+    engine.permissions.reconcile()
+    assert engine.creators(rights='expired')['total']==1
+    # Previously produced clips remain excluded even if daily limits change.
+    clip=next(c for c in engine.clips(limit=100)['items'] if c['rights_status']=='authorized')
+    job=engine.queue.enqueue('demo_success','previous-production')
+    with engine.db.connect() as conn:
+        conn.execute('INSERT INTO generated_videos VALUES(?,?,?,?,?,?,?,?,?)',('v',clip['clip_id'],job['id'],'original-hash','media/original-test.mp4','Original test commentary','draft','now','now'))
+    engine.configure(engine.config().model_copy(update={'daily_limit':100,'per_creator':10,'per_category':100}))
+    select_candidates(engine.db,engine.config(),engine.clock)
+    assert not any(t['clip_id']==clip['clip_id'] for t in engine.candidates())

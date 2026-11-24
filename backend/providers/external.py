@@ -104,12 +104,22 @@ class YouTubeAdapter(OfficialAdapter):
 class KickAdapter(OfficialAdapter):
     id='kick'
     def creators(self,cursor=None,limit=100):
-        body=self.request('/public/v1/livestreams',{'limit':min(limit,100),**({'cursor':cursor} if cursor else {})})
+        if cursor:
+            raise ProviderError('Kick fixture pagination capability is not verified')
+        body=self.request('/public/v1/livestreams',{'limit':min(limit,100)})
         try:
             return Page(tuple(Creator(external_id=str(r['broadcaster_user_id']),name=r.get('slug') or str(r['broadcaster_user_id']),
                 language=r.get('language','und'),last_active=epoch(r.get('started_at'))) for r in body['data']))
         except (KeyError,TypeError,ValueError):
             raise ProviderError('Malformed Kick livestream fixture') from None
+
+    def creator(self,external_id):
+        body=self.request('/public/v1/channels',{'broadcaster_user_id':[external_id]})
+        try:
+            row=body['data'][0] if body['data'] else None
+            return Creator(external_id=str(row['broadcaster_user_id']),name=row['slug'],language=row.get('stream',{}).get('language','und')) if row else None
+        except (KeyError,TypeError,ValueError):
+            raise ProviderError('Malformed Kick channel fixture') from None
 
     def clips(self,cursor=None,limit=100):
         raise ProviderError('Official Kick clip discovery capability is not verified; no private endpoint fallback')

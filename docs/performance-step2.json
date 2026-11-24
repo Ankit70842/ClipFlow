@@ -1,0 +1,21 @@
+{
+  "records": 5000,
+  "first_discovery_seconds_with_memory_tracking": 30.276,
+  "repeat_discovery_seconds": 11.389,
+  "first_run": {
+    "pages": 50,
+    "discovered": 5000,
+    "duplicates": 0,
+    "selected": 5
+  },
+  "repeat_run": {
+    "pages": 50,
+    "discovered": 0,
+    "duplicates": 5000,
+    "selected": 0
+  },
+  "peak_traced_python_mb": 10.73,
+  "filtered_page_p95_ms": 75.95,
+  "database_bytes": 13545472,
+  "processing_or_downloads": false
+}

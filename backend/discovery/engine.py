@@ -130,6 +130,16 @@ class DiscoveryEngine:
                     conn.execute('UPDATE discovery_providers SET cursor=?,updated_at=? WHERE id=?',(cursor,timestamp(),provider_id))
                 if not cursor:
                     break
+            if isinstance(provider,LocalMediaProvider) and guard():
+                present=provider.inventory()
+                with self.db.connect() as conn:
+                    conn.execute('BEGIN IMMEDIATE')
+                    if guard():
+                        for row in conn.execute('SELECT m.clip_id,c.content_hash FROM discovered_metadata m JOIN source_clips c ON c.id=m.clip_id WHERE m.provider_id=?',(provider_id,)).fetchall():
+                            if row['content_hash'] not in present:
+                                conn.execute("UPDATE discovered_metadata SET available=0,selection_status='unavailable' WHERE clip_id=?",(row['clip_id'],))
+                                conn.execute("UPDATE candidate_tasks SET status='blocked',reason='Local source no longer available',updated_at=? WHERE clip_id=? AND status='queued'",(timestamp(),row['clip_id']))
+                    conn.commit()
             if guard():
                 counts['selected']=select_candidates(self.db,config,self.clock,guard)
             with self.db.connect() as conn:
@@ -145,6 +155,7 @@ class DiscoveryEngine:
                 conn.execute('UPDATE discovery_providers SET health=?,last_error=?,backoff_until=? WHERE id=?',('rate limited' if isinstance(error,RateLimited) else 'interrupted' if isinstance(error,DiscoveryInterrupted) else 'error',code,self.clock()+retry_after,provider_id))
                 conn.execute("UPDATE discovery_runs SET status='failed',pages=?,discovered=?,duplicates=?,finished_at=?,error_code=? WHERE id=?",(counts['pages'],counts['discovered'],counts['duplicates'],self.clock(),code,run_id))
             self.event(provider_id,'discovery_failed',{'error_code':code,'retry_after':retry_after})
+            self.prune()
             raise
 
     def event(self,provider_id,event,details):

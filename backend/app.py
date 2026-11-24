@@ -45,10 +45,10 @@ class DemoJob(BaseModel):
     duration: float = Field(default=1,ge=0,le=30,allow_inf_nan=False)
 
 
-def create_app(db_path=None, worker_enabled=True, port=8765, media_root=None):
+def create_app(db_path=None, worker_enabled=True, port=8765, media_root=None, discovery_providers=None):
     db = Database(Path(db_path) if db_path else ROOT / 'data' / 'clipflow.db')
     queue = Queue(db)
-    discovery = DiscoveryEngine(db,queue,media_root=media_root)
+    discovery = DiscoveryEngine(db,queue,media_root=media_root,providers=discovery_providers)
 
     @asynccontextmanager
     async def lifespan(app):

@@ -30,5 +30,5 @@ class RightsGate:
                 raise PermissionError('Permission expired or invalid') from None
 
     def require_publishable(self, video_id: str):
-        # Step 1 has no publishing path, even when a record has valid permission.
-        raise PermissionError('Publishing is disabled in Step 1')
+        # Step 2 still has no publishing path, even with valid source permission.
+        raise PermissionError('Publishing is disabled in Step 2')

@@ -43,6 +43,31 @@ def test_official_mock_contracts_and_rate_limits():
             adapter.clips()
 
 
+def test_kick_official_channel_fixture_and_local_cache(tmp_path):
+    kick=KickAdapter(lambda path,params:MockResponse(200,{'data':[{'broadcaster_user_id':42,'slug':'fixture-creator','stream':{'language':'en'}}]}))
+    assert kick.creator('42').name=='fixture-creator'
+    with pytest.raises(ProviderError):
+        kick.creators('unverified-cursor')
+    from backend.database import Database
+    db=Database(tmp_path/'cache.db')
+    db.migrate()
+    inbox=tmp_path/'inbox';inbox.mkdir()
+    (inbox/'test.mp4').write_bytes(b'original synthetic file cache test')
+    first=LocalMediaProvider(inbox,allowed_root=tmp_path,db=db)
+    first.clips()
+    assert first.bytes_hashed>0
+    second=LocalMediaProvider(inbox,allowed_root=tmp_path,db=db)
+    second.clips()
+    assert second.bytes_hashed==0
+
+
+def test_invalid_sidecar_is_rejected_and_does_not_grant_rights(tmp_path):
+    (tmp_path/'test.mp4').write_bytes(b'original test content')
+    (tmp_path/'test.mp4.clipflow.json').write_text('{bad json')
+    with pytest.raises(ProviderError,match='sidecar'):
+        LocalMediaProvider(tmp_path).clips()
+
+
 def test_synthetic_pagination_is_deterministic_and_metrics_are_labelled():
     a=SyntheticProvider(seed=7, count=135, clock=lambda: 1795564800)
     b=SyntheticProvider(seed=7, count=135, clock=lambda: 1795564800)

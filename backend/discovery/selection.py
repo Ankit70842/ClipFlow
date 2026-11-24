@@ -45,6 +45,8 @@ def select_candidates(db,config,clock,guard=lambda:True):
                 reason='preference_filtered'
             elif not row['available']:
                 reason='unavailable'
+            elif row['published_at'] is None or row['duration'] is None:
+                reason='metadata_incomplete'
             elif row['score']<config.min_score:
                 reason='below_threshold'
             elif row['published_at'] is not None and now-row['published_at']>config.max_age_hours*3600:

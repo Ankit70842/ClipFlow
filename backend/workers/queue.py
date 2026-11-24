@@ -22,6 +22,7 @@ class Queue:
         conn.execute('INSERT INTO error_logs VALUES(?,?,?,?,?,?)',
                      (str(uuid4()), job_id, level, message, now, now))
         conn.execute('DELETE FROM error_logs WHERE id IN (SELECT id FROM error_logs ORDER BY created_at DESC LIMIT -1 OFFSET 2000)')
+        conn.execute("DELETE FROM processing_jobs WHERE id IN (SELECT id FROM processing_jobs WHERE status IN('completed','failed','cancelled') ORDER BY created_at DESC LIMIT -1 OFFSET 1000) AND id NOT IN(SELECT job_id FROM generated_videos) AND id NOT IN(SELECT job_id FROM error_logs WHERE job_id IS NOT NULL)")
 
     def control(self, action):
         with self.db.connect() as conn:

@@ -20,8 +20,9 @@ def canonical_url(value):
                 return 'https://youtube.com/watch?'+urlencode({'v':video})
         if host=='twitch.tv' and '/clip/' in path:
             return 'https://clips.twitch.tv/'+path.rsplit('/',1)[-1]
-        # Only identity-bearing query parameters survive; tracking and signed tokens do not.
-        kept={k:query[k][0] for k in ('v','id','clip') if k in query}
+        # Preserve unknown identity parameters rather than falsely merging distinct URLs.
+        excluded={'feature','fbclid','gclid','token','signature','key','auth','access_token'}
+        kept={k:query[k][0] for k in query if not k.lower().startswith('utm_') and k.lower() not in excluded}
         return urlunsplit(('https',host,path,urlencode(sorted(kept.items())),''))
     except (ValueError,IndexError):
         raise ValueError('Invalid source URL') from None

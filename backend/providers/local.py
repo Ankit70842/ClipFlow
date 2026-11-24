@@ -72,10 +72,14 @@ class LocalMediaProvider(ProviderBase):
         if not self.root.exists():
             return []
         files=[]
+        scanned=0
         # Top-level inbox intentionally avoids recursive traversal and unexpected huge trees.
         with os.scandir(self.root) as entries:
             for entry in entries:
                 self._check()
+                scanned+=1
+                if scanned>20000:
+                    raise ProviderError('Local inbox entry limit reached')
                 if len(files)>=self.max_files:
                     raise ProviderError('Local inbox file limit reached')
                 if Path(entry.name).suffix.lower() in self.extensions and entry.is_file(follow_symlinks=False):
@@ -124,3 +128,6 @@ class LocalMediaProvider(ProviderBase):
 
     def authorization(self):
         return {'source_access':'local inbox','commercial_reuse':'unknown','live_tested':False}
+
+    def inventory(self):
+        return frozenset(c.content_hash for c in self._scan())
