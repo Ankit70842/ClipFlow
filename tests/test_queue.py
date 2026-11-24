@@ -44,15 +44,19 @@ def test_pause_resume_and_emergency_stop_win_over_completion(queue):
     job = queue.enqueue('demo_success', 'cancel')
     queue.control('start')
     active = queue.claim()
+    pending = queue.enqueue('demo_success', 'wait-for-control')
     queue.control('pause')
     assert queue.claim() is None
     queue.control('resume')
     queue.control('emergency_stop')
     queue.finish(active)
     assert queue.get(job['id'])['status'] == 'cancelled'
+    assert queue.get(pending['id'])['status'] == 'pending'
     assert queue.claim() is None
     with pytest.raises(ValueError):
         queue.control('resume')
+    queue.control('start')
+    assert queue.claim()['id'] == pending['id']
 
 
 def test_recovery_consumes_retry_budget_and_preserves_stop(queue):
@@ -82,3 +86,8 @@ def test_cancel_pending_and_retry_scheduled(queue):
         queue.cancel(job['id'])
     with pytest.raises(KeyError):
         queue.cancel('missing')
+    retry = queue.enqueue('demo_fail_once','retry-cancel',retry_delay=20)
+    queue.control('start')
+    queue.finish(queue.claim())
+    assert queue.get(retry['id'])['status'] == 'retry_scheduled'
+    assert queue.cancel(retry['id'])['status'] == 'cancelled'

@@ -11,6 +11,14 @@ media/
 !.env.example
 *.pem
 *.key
+credentials*.json
+token*.json
+*.mp4
+*.mov
+*.mkv
+*.wav
+*.mp3
+models/
 __pycache__/
 .pytest_cache/
 test-results/

@@ -5,6 +5,7 @@ from uuid import uuid4
 import asyncio
 import shutil
 import sqlite3
+import stat
 
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import JSONResponse
@@ -18,6 +19,18 @@ from backend.workers.runner import run_worker
 
 ROOT = Path(__file__).resolve().parents[1]
 TABLES = {'streamers','content_permissions','source_clips','generated_videos','publishing_accounts','scheduled_posts','published_posts','analytics_snapshots','error_logs'}
+
+
+def storage_size(paths):
+    total = 0
+    for path in paths:
+        try:
+            info = path.stat()
+            if stat.S_ISREG(info.st_mode):
+                total += info.st_size
+        except FileNotFoundError:
+            continue  # SQLite checkpoints and media cleanup can remove listed files.
+    return total
 
 
 class DemoJob(BaseModel):
@@ -49,7 +62,8 @@ def create_app(db_path=None, worker_enabled=True, port=8765):
                 await task
             lock.close()
 
-    app = FastAPI(title='ClipFlow',version='0.1.0',lifespan=lifespan,docs_url=None,redoc_url=None,openapi_url=None)
+    app = FastAPI(title='ClipFlow',version='0.1.0',lifespan=lifespan,docs_url=None,redoc_url=None,openapi_url=None,
+                  telemetry={'auto_configure':False,'tracing':False,'metrics':False,'logs':False,'operation_spans':False})
     app.add_middleware(TrustedHostMiddleware,allowed_hosts=['127.0.0.1','localhost'])
     origins = {f'http://127.0.0.1:{port}',f'http://localhost:{port}', 'http://127.0.0.1:5173'}
 
@@ -93,9 +107,9 @@ def create_app(db_path=None, worker_enabled=True, port=8765):
             counts['failed_jobs'] = conn.execute("SELECT count(*) FROM processing_jobs WHERE status='failed'").fetchone()[0]
             counts['active_jobs'] = conn.execute("SELECT count(*) FROM processing_jobs WHERE status IN ('pending','running','retry_scheduled')").fetchone()[0]
             activity = [dict(r) for r in conn.execute('SELECT * FROM error_logs ORDER BY created_at DESC LIMIT 8')]
-        size = sum(p.stat().st_size for p in db.path.parent.glob(db.path.name+'*') if p.is_file())
+        size = storage_size(db.path.parent.glob(db.path.name+'*'))
         media = ROOT / 'media'
-        size += sum(p.stat().st_size for p in media.rglob('*') if p.is_file()) if media.exists() else 0
+        size += storage_size(media.rglob('*')) if media.exists() else 0
         return {'automation':queue.state(),'counts':counts,'storage_bytes':size,'free_bytes':shutil.disk_usage(db.path.parent).free,'activity':activity,'publishing_enabled':False}
 
     @app.post('/api/automation/{action}')
