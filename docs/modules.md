@@ -4,10 +4,10 @@
 |---|---|---|
 | Source providers | backend/providers/models.py: MetadataProvider | Working deterministic synthetic/local/submission inbox providers; external adapters offline only |
 | Discovery | backend/discovery/engine.py | Working persistent scheduling, metadata refresh, identity dedupe and candidate selection |
-| Highlights | HighlightAnalysis | Interface |
-| Transcription | Transcription | Interface |
-| Commentary | CommentaryGeneration | Interface; substantive original analysis required |
-| Video processing | VideoProcessing | Interface; FFmpeg integration deferred |
+| Highlights | backend/generation/media.py | Audio/reaction intensity, scene and transcript heuristics; short-clip bypass |
+| Transcription | backend/generation/ai.py | Local Faster Whisper tiny with word timing |
+| Commentary | backend/generation/ai.py | Local Qwen JSON copy and optional Windows SAPI narration |
+| Video processing | backend/generation/pipeline.py | Rights-gated persistent campaign rendering, FFmpeg/NVENC, QC and artifacts |
 | Publishing | Publishing | Interface; blocked by RightsGate |
 | Analytics | Analytics | Interface |
 | Credentials | CredentialStore / WindowsCredentialStore | Fail-closed Windows adapter placeholder |

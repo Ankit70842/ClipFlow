@@ -1,0 +1,16 @@
+import {useEffect,useState} from 'react';
+import {request,label} from '../discovery/api';
+type Row=Record<string,any>;
+export function AuthorizedSources({campaigns,onSaved}:{campaigns:Row[];onSaved:()=>void}){
+ const [oid,setOid]=useState(''),[file,setFile]=useState<File|null>(null),[evidence,setEvidence]=useState(''),[allowed,setAllowed]=useState(false),[commentary,setCommentary]=useState(false),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[sources,setSources]=useState<Row[]>([]);
+ async function refresh(){try{setSources(await request<Row[]>('business/sources'))}catch(e){setMessage(String(e))}}
+ useEffect(()=>{void refresh();const timer=setInterval(()=>void refresh(),15000);return()=>clearInterval(timer)},[]);
+ async function importFile(){if(!file)return;setBusy(true);try{
+  const prepared=await request<Row>('business/sources',{opportunity_id:oid,filename:file.name,evidence,commercial_reuse:allowed,campaign_provided_or_explicitly_licensed:allowed,commentary_allowed:commentary,language:'en',category:'entertainment'});
+  const response=await fetch(prepared.upload_url,{method:'PUT',headers:{'X-ClipFlow-Request':'1','Content-Type':'application/octet-stream'},body:file});
+  if(!response.ok){const error=await response.json();throw new Error(error.detail||'Import failed')}
+  setMessage('Authorized file imported. Start automation to discover it and map it to this campaign.');await refresh();onSaved();
+ }catch(e){setMessage(String(e))}finally{setBusy(false)}}
+ return <details><summary>Import authorized campaign footage</summary><p>Download the file through the official campaign's permitted workflow first, then select it here. ClipFlow does not scrape, bypass sign-in, or fetch restricted source URLs. Confirm the real brief and editing permission before import. Maximum 512 MB per file.</p>
+ <label>Campaign<select value={oid} onChange={e=>setOid(e.target.value)}><option value="">Select a real verified brief</option>{campaigns.filter(o=>!o.config.simulation).map(o=><option key={o.id} value={o.id}>{o.title}</option>)}</select></label><label>Authorized local footage<input type="file" accept=".mp4,.mov,.mkv,.webm" onChange={e=>setFile(e.target.files?.[0]||null)}/></label><label>Source license/permission evidence, official brief link and owner<textarea value={evidence} onChange={e=>setEvidence(e.target.value)}/></label><label><input type="checkbox" checked={allowed} onChange={e=>setAllowed(e.target.checked)}/> This is campaign-provided or explicitly licensed footage with commercial reuse permission.</label><label><input type="checkbox" checked={commentary} onChange={e=>setCommentary(e.target.checked)}/> Original commentary is permitted by the source owner and campaign.</label><button disabled={busy||!file||file.size>512*1024**2||!oid||!allowed||evidence.trim().length<20} onClick={()=>void importFile()}>{busy?'Importing authorized file…':'Import source file'}</button><p role="status">{message}</p>{sources.map(s=><p key={s.id}>{s.original_name} · {label(s.status)} {s.status==='review_required'&&<button onClick={async()=>{try{await request('business/sources/'+s.id+'/retry',{});await refresh()}catch(e){setMessage(String(e))}}}>Retry after resolving cause</button>}</p>)}</details>
+}

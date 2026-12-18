@@ -1,0 +1,15 @@
+{
+  "title": "The Last Light",
+  "description": "An original fictional animated story. A tiny lighthouse keeper has one spark left—and a choice to make.",
+  "disclosure": "Original fictional 3D animation. Synthetic narration; original synthesized score and sound design. No borrowed footage or cloned voice.",
+  "voice": "bm_george",
+  "shots": [
+    {"scene":"spark", "text":"He had enough power for one more minute. The lighthouse had none.", "pause":0.55, "speed":0.93},
+    {"scene":"harbor", "text":"Beyond the rocks, a ship was coming home. And the storm had swallowed every light.", "pause":0.5, "speed":0.98},
+    {"scene":"bridge", "text":"So this little keeper carried the last spark across a bridge that was falling apart.", "pause":0.4, "speed":1.0},
+    {"scene":"climb", "text":"At the top, he found the problem. The lamp needed a heart.", "pause":0.65, "speed":0.94},
+    {"scene":"choice", "text":"He looked at the ship. Then at the small light inside his chest.", "pause":0.8, "speed":0.92},
+    {"scene":"gift", "text":"Some lights don't go out. They become something bigger.", "pause":0.8, "speed":0.91},
+    {"scene":"beacon", "text":"And somewhere in the dark, a whole crew finally saw the way home.", "pause":1.6, "speed":0.96}
+  ]
+}

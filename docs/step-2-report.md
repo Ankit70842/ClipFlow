@@ -94,10 +94,9 @@ The final closeout commit records documentation, audit outputs and version/copy 
 
 ## Exact launch and demonstration instructions
 
-Double-click `C:\Users\Ankit\Documents\Smth\clipflow\Launch-ClipFlow.cmd`, or:
+From the project directory, double-click `Launch-ClipFlow.cmd`, or:
 
 ```powershell
-cd C:\Users\Ankit\Documents\Smth\clipflow
 .\.venv\Scripts\python.exe launcher.py
 ```
 

@@ -27,9 +27,20 @@ class Database:
                 version = int(file.stem.split('_')[0])
                 # executescript commits before execution, so the entire migration owns its transaction.
                 if not conn.execute('SELECT 1 FROM schema_migrations WHERE version=?', (version,)).fetchone():
+                    sql=file.read_text()
+                    rebuild='-- foreign-key-preserving table rebuild' in sql
+                    if rebuild:
+                        conn.execute('PRAGMA foreign_keys=OFF')
                     try:
-                        conn.executescript('BEGIN IMMEDIATE;\n' + file.read_text() + f'\nINSERT INTO schema_migrations(version) VALUES ({version});\nCOMMIT;')
+                        conn.executescript('BEGIN IMMEDIATE;\n'+sql)
+                        if conn.execute('PRAGMA foreign_key_check').fetchone():
+                            raise sqlite3.IntegrityError('Migration would break foreign keys')
+                        conn.execute('INSERT INTO schema_migrations(version) VALUES(?)',(version,))
+                        conn.commit()
                     except Exception:
                         if conn.in_transaction:
                             conn.rollback()
                         raise
+                    finally:
+                        if rebuild:
+                            conn.execute('PRAGMA foreign_keys=ON')

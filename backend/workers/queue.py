@@ -58,6 +58,9 @@ class Queue:
         return self.get(job_id)
 
     def schedule_discovery(self,provider_id,force=False):
+        from backend.production import enabled
+        with self.db.connect() as check:
+            if provider_id=='synthetic' and enabled(check): raise ValueError('Synthetic discovery is disabled in production')
         now=self.clock()
         with self.db.connect() as conn:
             conn.execute('BEGIN IMMEDIATE')
@@ -105,7 +108,9 @@ class Queue:
             conn.execute('BEGIN IMMEDIATE')
             if conn.execute('SELECT state FROM automation_settings').fetchone()[0] != 'running':
                 return None
-            row = conn.execute("SELECT * FROM processing_jobs WHERE status IN ('pending','retry_scheduled') AND available_at<=? ORDER BY available_at,created_at LIMIT 1", (self.clock(),)).fetchone()
+            from backend.production import enabled
+            boundary=" AND ((operation='discovery' AND provider_id!='synthetic') OR EXISTS(SELECT 1 FROM render_jobs r WHERE r.job_id=processing_jobs.id) OR EXISTS(SELECT 1 FROM original_jobs o WHERE o.job_id=processing_jobs.id) OR EXISTS(SELECT 1 FROM download_jobs d WHERE d.job_id=processing_jobs.id) OR EXISTS(SELECT 1 FROM maintenance_jobs m WHERE m.job_id=processing_jobs.id))" if enabled(conn) else ''
+            row = conn.execute("SELECT * FROM processing_jobs WHERE status IN ('pending','retry_scheduled') AND available_at<=?"+boundary+" ORDER BY available_at,created_at LIMIT 1", (self.clock(),)).fetchone()
             if row is None:
                 return None
             conn.execute("UPDATE processing_jobs SET status='running',attempts=attempts+1,updated_at=? WHERE id=?", (timestamp(),row['id']))
@@ -129,13 +134,26 @@ class Queue:
                 delay=max(delay,provider['backoff_until']-self.clock())
             conn.execute('UPDATE processing_jobs SET status=?,available_at=?,last_error=?,updated_at=? WHERE id=?',
                          (status,self.clock()+delay,error,timestamp(),job['id']))
-            self.log(conn, error or ('Discovery job completed' if current['operation']=='discovery' else 'Demonstration job completed'),job['id'],'error' if failed else 'info')
+            original=conn.execute('SELECT 1 FROM original_jobs WHERE job_id=?',(job['id'],)).fetchone()
+            render=conn.execute('SELECT 1 FROM render_jobs WHERE job_id=?',(job['id'],)).fetchone()
+            download=conn.execute('SELECT 1 FROM download_jobs WHERE job_id=?',(job['id'],)).fetchone()
+            maintenance=conn.execute('SELECT task FROM maintenance_jobs WHERE job_id=?',(job['id'],)).fetchone()
+            completed=('Platform audio conversion completed' if maintenance['task']=='platform_audio' else 'Creative research completed') if maintenance else 'Original video completed' if original else 'Campaign video completed' if render else 'Asset download completed' if download else 'Discovery job completed' if current['operation']=='discovery' else 'Demonstration job completed'
+            self.log(conn,error or completed,job['id'],'error' if failed else 'info')
+            if status in ('completed','failed'):
+                conn.execute('INSERT OR IGNORE INTO job_notifications(job_id,event) VALUES(?,?)',(job['id'],status))
             conn.commit()
 
     def recover(self):
         # Called only after the process lock has been acquired, before starting the worker.
         for job in self.list_running():
             self.finish(job, interrupted=True)
+
+    def defer_heavy(self,job_id,reason,delay=60):
+        """Gaming/resource deferrals are not failed attempts and survive restart."""
+        with self.db.connect() as conn:
+            conn.execute("UPDATE processing_jobs SET status='retry_scheduled',attempts=max(0,attempts-1),available_at=?,last_error=?,updated_at=? WHERE id=? AND status='running'",
+                (self.clock()+delay,reason[:200],timestamp(),job_id))
 
     def list_running(self):
         with self.db.connect() as conn:

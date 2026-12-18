@@ -22,22 +22,33 @@ class PermissionChange(BaseModel):
 
     @model_validator(mode='after')
     def documented(self):
-        if self.status=='authorized' and not (self.evidence.strip() and self.platforms and self.commercial_reuse and self.commentary_allowed):
-            raise ValueError('Authorization requires evidence, permitted platforms, commercial reuse and commentary permission')
+        if self.status=='authorized' and not (self.evidence.strip() and self.platforms and self.commercial_reuse):
+            raise ValueError('Authorization requires evidence, permitted platforms and commercial reuse permission')
         if self.expires_at and self.expires_at.tzinfo is None:
             raise ValueError('Permission expiry must include a timezone')
         return self
 
 
-def rights_eligible(conn,streamer_id,now,platform='youtube'):
+def commentary_required(conn):
+    if not conn.execute("SELECT 1 FROM sqlite_master WHERE name='campaigns'").fetchone():
+        return True
+    campaign=conn.execute('SELECT config_json FROM campaigns WHERE active=1').fetchone()
+    return json.loads(campaign[0]).get('commentary',True) if campaign else True
+
+
+def rights_eligible(conn,streamer_id,now,platform=None):
     row=conn.execute('''SELECT r.*,p.commercial_reuse,p.commentary_allowed,p.expires_at,p.revoked_at,p.evidence
         FROM creator_rights r LEFT JOIN content_permissions p ON p.id=r.permission_id AND p.streamer_id=r.streamer_id
         WHERE r.streamer_id=?''',(streamer_id,)).fetchone()
     if not row or row['status']!='authorized':
         return False
-    if not (row['commercial_reuse'] and row['commentary_allowed'] and row['evidence'] and row['evidence'].strip()) or row['revoked_at'] or row['restrictions'].strip():
+    if not (row['commercial_reuse'] and (row['commentary_allowed'] or not commentary_required(conn)) and row['evidence'] and row['evidence'].strip()) or row['revoked_at'] or row['restrictions'].strip():
         return False
-    if platform not in json.loads(row['platforms_json']):
+    platforms=[platform] if platform else ['youtube']
+    if platform is None and conn.execute("SELECT 1 FROM sqlite_master WHERE name='business_opportunities'").fetchone():
+        campaign=conn.execute('SELECT o.config_json FROM business_opportunities o JOIN campaigns c ON c.id=o.generation_campaign_id WHERE c.active=1').fetchone()
+        if campaign: platforms=json.loads(campaign[0])['platforms']
+    if not platforms or any(p not in json.loads(row['platforms_json']) for p in platforms):
         return False
     if row['expires_at']:
         try:
@@ -69,8 +80,8 @@ class Permissions:
                 permission_id=prior['id'] if prior else str(uuid4())
                 expires=change.expires_at.astimezone(timezone.utc).isoformat() if change.expires_at else None
                 conn.execute('''INSERT INTO content_permissions VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET
-                    commercial_reuse=1,commentary_allowed=1,expires_at=excluded.expires_at,revoked_at=NULL,updated_at=excluded.updated_at''',
-                    (permission_id,streamer_id,change.evidence.strip(),1,1,expires,None,now,now))
+                    commercial_reuse=excluded.commercial_reuse,commentary_allowed=excluded.commentary_allowed,expires_at=excluded.expires_at,revoked_at=NULL,updated_at=excluded.updated_at''',
+                    (permission_id,streamer_id,change.evidence.strip(),int(change.commercial_reuse),int(change.commentary_allowed),expires,None,now,now))
             else:
                 previous=conn.execute('SELECT permission_id FROM creator_rights WHERE streamer_id=?',(streamer_id,)).fetchone()
                 permission_id=previous['permission_id'] if previous else None

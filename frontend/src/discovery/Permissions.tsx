@@ -165,7 +165,6 @@ export function PermissionEditor({
             <label>
               <input
                 type="checkbox"
-                required
                 checked={commentary}
                 onChange={(e) => setCommentary(e.target.checked)}
               />{" "}

@@ -1,0 +1,196 @@
+[
+  {
+    "id": "plancks",
+    "name": "Plancks",
+    "url": "https://plancks.in/clippers",
+    "india": "explicit",
+    "new_accounts": "Explicitly welcomed; 18+, YouTube or Instagram professional account",
+    "payouts": "UPI; current creator page and terms agree on Saturday. INR 250 minimum; views clear after 10 days, then next settlement. Campaign rules govern.",
+    "fees": "Clippers join free; campaign-specific creator-side terms still need review.",
+    "automation": "No public submission/discovery API verified; local editing plus manual portal actions only.",
+    "api": "not_verified",
+    "priority": 90,
+    "sources": [
+      "https://plancks.in/terms",
+      "https://plancks.in/clippers"
+    ],
+    "caution": "Live campaigns require sign-in and acceptance. No anonymously verified active inventory. Use only creator-provided footage and authorized music.",
+    "active_campaigns_verified": false
+  },
+  {
+    "id": "musubi",
+    "name": "Musubiclip",
+    "url": "https://musubiclip.com/",
+    "india": "explicit",
+    "new_accounts": "Official guide says no follower requirement; public Instagram professional account or YouTube channel",
+    "payouts": "India/UPI; INR 10 minimum; withdrawal requested after approval/clearance, typically within 48 hours; 5% withdrawal fee.",
+    "fees": "Joining/clipping free. Terms specify a separate 10% brand-funded campaign-budget fee and 5% creator withdrawal fee. Do not treat the brand fee as an automatic creator rate deduction.",
+    "automation": "No public creator submission API verified; brief import/manual actions.",
+    "api": "not_verified",
+    "priority": 85,
+    "sources": [
+      "https://musubiclip.com/terms/",
+      "https://musubiclip.com/blog/make-money-clipping-india/"
+    ],
+    "caution": "Public discover page did not expose verifiable current brief/budget/deadline. Acceptance required; terms currently allow one clip per campaign. Verify originality and authorized-footage requirements.",
+    "active_campaigns_verified": false
+  },
+  {
+    "id": "clipbuzz",
+    "name": "ClipBuzz",
+    "url": "https://www.clipbuzz.ai/creators",
+    "india": "upi_supported",
+    "new_accounts": "18+; individual campaign/account approval requirements",
+    "payouts": "INR UPI/Razorpay instruments; terms say no withdrawal fee.",
+    "fees": "Terms specify creator 70% / platform 30%; displayed creator rates already reflect the split. Do not deduct twice.",
+    "automation": "No public developer API verified; existing suite integrations do not authorize third-party automation.",
+    "api": "not_verified",
+    "priority": 80,
+    "sources": [
+      "https://www.clipbuzz.ai/terms",
+      "https://www.clipbuzz.ai/creators"
+    ],
+    "caution": "Public page advertises ClipBuzz, Scheduloid, Cliqr and AngelLinx examples, but links lead to signup. Active budget, deadline, acceptance and source rights are NOT verified offers.",
+    "active_campaigns_verified": false
+  },
+  {
+    "id": "content_rewards",
+    "name": "Content Rewards (Whop-hosted app)",
+    "url": "https://b4e0vdqv6zgqeqj4pfgm.apps.whop.com/creators",
+    "india": "explicit_article",
+    "new_accounts": "Account and campaign approval; verify each campaign's country/audience rules",
+    "payouts": "Whop wallet payout methods shown during country-specific setup.",
+    "fees": "Hosted app states 10% creator earnings fee, with some fixed/retainer exemptions; confirm specific terms.",
+    "automation": "Hosted app is distinct from native Whop programs. No public anonymous campaign/submission API verified.",
+    "api": "not_verified",
+    "priority": 75,
+    "sources": [
+      "https://b4e0vdqv6zgqeqj4pfgm.apps.whop.com/terms",
+      "https://b4e0vdqv6zgqeqj4pfgm.apps.whop.com/creators",
+      "https://b4e0vdqv6zgqeqj4pfgm.apps.whop.com/articles/clipping-campaigns-india"
+    ],
+    "caution": "Do not treat India creator eligibility as permission for every campaign or every audience country."
+  },
+  {
+    "id": "whop",
+    "name": "Whop native Content Rewards / Bounties",
+    "url": "https://whop.com/contentrewards/",
+    "india": "verify_payout_method",
+    "new_accounts": "18+, account in good standing, offer-specific rules",
+    "payouts": "Whop country/method verification required; no payout account connected here.",
+    "fees": "Native Content Rewards terms describe a 10% seller fee; this is not automatically a deduction from a participant's displayed rate.",
+    "automation": "Official authenticated API exists; specific campaign/discovery/submission resource capability not verified. No live API calls.",
+    "api": "authenticated_general_api",
+    "priority": 65,
+    "sources": [
+      "https://whop.com/earnings-terms/",
+      "https://whop.com/content-rewards-terms-of-service/",
+      "https://docs.whop.com/llms.txt"
+    ],
+    "caution": "Keep native Whop and third-party Whop-hosted app terms separate."
+  },
+  {
+    "id": "rupees",
+    "name": "Rupees Clipping",
+    "url": "https://clipping.rupees.com/",
+    "india": "explicit",
+    "new_accounts": "Application/profile review required; not guaranteed acceptance for new pages",
+    "payouts": "Bank payment on each campaign settlement date; TDS separately shown.",
+    "fees": "Official site says no joining/access fee.",
+    "automation": "No public creator API verified; application and portal submissions manual.",
+    "api": "not_verified",
+    "priority": 60,
+    "sources": [
+      "https://clipping.rupees.com/",
+      "https://rupees.com/guides/is-rupees-clipping-real/"
+    ],
+    "caution": "Application approval and written campaign terms must precede work."
+  },
+  {
+    "id": "clipping_net",
+    "name": "Clipping.net",
+    "url": "https://clipping.net/c/discover",
+    "india": "country_not_confirmed",
+    "new_accounts": "No following needed on creator page; Discord sign-in and verified social accounts",
+    "payouts": "Campaign-specific PayPal/USDT/USDC; verified views and cycle review; no guaranteed settlement date.",
+    "fees": "Free to join; team commissions and campaign budget proration can reduce payouts.",
+    "automation": "Terms prohibit using automated tools to access services. No scraping, automated discovery or submission implemented.",
+    "api": "access_automation_prohibited",
+    "priority": 45,
+    "sources": [
+      "https://clipping.net/creators",
+      "https://clipping.net/docs/clippers/payouts",
+      "https://clipping.net/policies/terms-of-service"
+    ],
+    "caution": "Indian payout-method eligibility is unconfirmed; manual portal only."
+  },
+  {
+    "id": "vyro",
+    "name": "Vyro",
+    "url": "https://vyro.com/home",
+    "india": "country_not_confirmed",
+    "new_accounts": "Identity/payout verification and linked eligible socials required before joining",
+    "payouts": "Current earnings help says 5,000 views per approved post; review after campaign end. Older pages show different thresholds: use current brief.",
+    "fees": "Payout provider/FX charges depend on method; campaign terms govern.",
+    "automation": "Unauthorized scraping/data collection prohibited; no public creator campaign/submission API verified.",
+    "api": "not_verified",
+    "priority": 40,
+    "sources": [
+      "https://vyro.com/help/earnings-and-payments",
+      "https://vyro.com/help/earnings-and-payments/eligibility",
+      "https://vyro.com/creator-terms",
+      "https://vyro.com/content-requirements"
+    ],
+    "caution": "India and current payout method must be confirmed in eligibility flow; old promotional thresholds are not imported."
+  },
+  {
+    "id": "clipster",
+    "name": "Clipster",
+    "url": "https://www.clipster.com/",
+    "india": "imps_supported_audience_restricted",
+    "new_accounts": "No general follower minimum; campaign-specific account requirements",
+    "payouts": "India IMPS listed; USD 50 withdrawal minimum.",
+    "fees": "5% withdrawal fee. Brand-side 20% campaign fee is a separate charge, not a creator deduction assumption.",
+    "automation": "No public external creator submission API verified; manual only.",
+    "api": "not_verified",
+    "priority": 25,
+    "sources": [
+      "https://www.clipster.com/help-centre/earnings-and-payouts/how-do-i-withdraw-my-earnings-and-what-are-the-fees",
+      "https://www.clipster.com/help-centre/campaigns-and-rules/what-rules-does-every-clip-need-to-follow"
+    ],
+    "caution": "General clip rules exclude content aimed at South Asian audiences. India payout support is not campaign suitability."
+  },
+  {
+    "id": "sound_me",
+    "name": "Sound.me",
+    "url": "https://sound.me/creators",
+    "india": "campaign_and_method_unconfirmed",
+    "new_accounts": "18+, eligible social account; country/audience and campaign selection determine access",
+    "payouts": "International PayPal from USD 5 advertised; verify ability to receive in India and current campaign approval terms.",
+    "fees": "Joining free; payout/FX terms and AI-assessed rewards are not guaranteed CPM.",
+    "automation": "No public submission/discovery API verified; app application, official sound selection and submission manual.",
+    "api": "not_verified",
+    "priority": 30,
+    "sources": [
+      "https://sound.me/terms-of-use",
+      "https://sound.me/get-paid-by-country"
+    ],
+    "caution": "Terms require retention for 60 days while some marketing says 45; use the stricter current agreement and verify. Baking music into a file may not satisfy native-sound tagging."
+  },
+  {
+    "id": "clipconnect",
+    "name": "ClipConnect",
+    "url": "https://clipconnect.io/",
+    "india": "not_verified",
+    "new_accounts": "No public self-serve Indian clipper eligibility established",
+    "payouts": "Creator payout rules/methods not verified.",
+    "fees": "Not verified.",
+    "automation": "Brand-facing distribution agency site, not a verified open creator campaign API.",
+    "api": "not_verified",
+    "priority": 5,
+    "sources": [
+      "https://clipconnect.io/"
+    ],
+    "caution": "Unsuitable for automatic earning selection without a written creator agreement; no scam allegation is implied."
+  }
+]

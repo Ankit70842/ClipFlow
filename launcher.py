@@ -9,6 +9,7 @@ import threading
 import time
 import urllib.request
 import webbrowser
+import json
 
 ROOT = Path(__file__).resolve().parent
 
@@ -55,10 +56,18 @@ def main():
             sock.bind(('127.0.0.1',args.port))
         except OSError:
             sock.close()
+            if not args.no_browser and args.database.resolve()==(ROOT/'data/clipflow.db').resolve():
+                try:
+                    with urllib.request.urlopen(f'http://127.0.0.1:{args.port}/api/health',timeout=2) as response: current=json.load(response)
+                    if current.get('application')=='ClipFlow' and current.get('production') and current.get('database_name')=='clipflow.db':
+                        webbrowser.open(f'http://127.0.0.1:{args.port}');print('Opened the running production workspace.');return 0
+                except (OSError,ValueError): pass
             raise RuntimeError(f'Port {args.port} is in use. ClipFlow may already be running. Open http://127.0.0.1:{args.port} or choose --port.') from None
         import uvicorn
         from backend.app import create_app
-        server = uvicorn.Server(uvicorn.Config(create_app(args.database,port=args.port),host='127.0.0.1',port=args.port,access_log=False,timeout_graceful_shutdown=10))
+        app=create_app(args.database,port=args.port)
+        server = uvicorn.Server(uvicorn.Config(app,host='127.0.0.1',port=args.port,access_log=False,timeout_graceful_shutdown=10))
+        app.state.request_shutdown=lambda: setattr(server,'should_exit',True)
         if hasattr(signal,'SIGBREAK'):
             signal.signal(signal.SIGBREAK,lambda *_: setattr(server,'should_exit',True))
         if not args.no_browser:

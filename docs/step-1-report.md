@@ -40,10 +40,9 @@ Verification found and fixed a missing favicon and a real SQLite WAL file race i
 
 ## Exact launch instructions
 
-Double-click `C:\Users\Ankit\Documents\Smth\clipflow\Launch-ClipFlow.cmd`, or run:
+From the project directory, double-click `Launch-ClipFlow.cmd`, or run:
 
 ```powershell
-cd C:\Users\Ankit\Documents\Smth\clipflow
 .\.venv\Scripts\python.exe launcher.py
 ```
 

@@ -1,0 +1,150 @@
+{
+  "version": 1,
+  "creators": [
+    {
+      "id": "explanators",
+      "name": "Explanators",
+      "platform": "instagram",
+      "url": "https://www.instagram.com/explanators/",
+      "max_cases": 1,
+      "format": "cinematic speculative mystery",
+      "story": "Cold-open contradiction followed by an emotional reinterpretation.",
+      "animation": "Cinematic staging; direct consistency unverified.",
+      "narration": "Consider expressive second-person narration.",
+      "pacing": "Alternate clues and consequences; timings unmeasured.",
+      "avoid": "Do not copy the cryosleep/robot/romance plot, script, shots or voice."
+    },
+    {
+      "id": "zack",
+      "name": "Zack D. Films",
+      "platform": "youtube",
+      "handle": "@zackdfilms",
+      "url": "https://www.youtube.com/@zackdfilms",
+      "max_cases": 3,
+      "format": "3D curiosity and mechanism reveal",
+      "story": "A surprising question leads to a visible cause-and-effect mechanism and a concise payoff.",
+      "animation": "Use readable cutaways, object transformations and spatial staging where supported.",
+      "narration": "Prefer concise concrete verbs; independently verify every factual claim.",
+      "pacing": "Propose a meaningful visual change at each explanation step, not repeated camera motion.",
+      "avoid": "Do not copy scripts, models, medical claims, gore, recurring setups or narrator identity."
+    },
+    {
+      "id": "alan",
+      "name": "Alan Becker",
+      "platform": "youtube",
+      "handle": "@alanbecker",
+      "url": "https://www.youtube.com/@alanbecker",
+      "max_cases": 3,
+      "format": "nonverbal action adventure",
+      "story": "A clear goal collides with a world rule; attempts escalate and a learned ability resolves the obstacle.",
+      "animation": "Study readable silhouettes, anticipation, weight, object contact and reaction timing.",
+      "narration": "Consider minimal speech and expressive foley when the action can carry the scene.",
+      "pacing": "Contrast rapid action with a short reaction or discovery beat; do not transfer long-film timings blindly.",
+      "avoid": "Do not reuse the stick-figure designs, Minecraft/desktop assets, fight choreography or specific plots."
+    },
+    {
+      "id": "simon",
+      "name": "Simon's Cat",
+      "platform": "youtube",
+      "handle": "@simonscat",
+      "url": "https://www.youtube.com/@simonscat",
+      "max_cases": 3,
+      "format": "observational character comedy",
+      "story": "An ordinary desire meets resistance; repeated attempts reveal personality and finish with an ironic reversal.",
+      "animation": "Prioritize gaze, anticipation, held reactions and meaningful contact over set complexity.",
+      "narration": "Consider dialogue-free performance with distinct environmental sounds.",
+      "pacing": "Let the viewer read intent before the consequence; vary the escalation instead of repeating the same gag.",
+      "avoid": "Do not reuse the cat design, recognizable gags, character sounds or scene layouts."
+    },
+    {
+      "id": "kurz",
+      "name": "Kurzgesagt \u2013 In a Nutshell",
+      "platform": "youtube",
+      "handle": "@kurzgesagt",
+      "url": "https://www.youtube.com/@kurzgesagt",
+      "max_cases": 3,
+      "format": "playful conceptual adventure",
+      "story": "A large question becomes a sequence of comprehensible discoveries, with scale changes and an emotional perspective shift.",
+      "animation": "Use consistent visual metaphors and depth; avoid replacing action with a classroom slideshow.",
+      "narration": "Balance clear explanation with wonder; verify source claims independently.",
+      "pacing": "Reveal information in layers rather than delivering all context before the hook.",
+      "avoid": "Do not reproduce the signature birds, palette, scene compositions, scripts or philosophical story adaptations."
+    },
+    {
+      "id": "pencil",
+      "name": "Pencilmation",
+      "platform": "youtube",
+      "handle": "@pencilmation",
+      "url": "https://www.youtube.com/@pencilmation",
+      "max_cases": 3,
+      "format": "prop-driven slapstick",
+      "story": "A simple prop creates an obstacle; increasingly inventive attempts lead to a visual punchline.",
+      "animation": "Use expressive poses, squash/stretch and clear prop affordances where the rig supports them.",
+      "narration": "Consider nonverbal comedy and precisely placed sound effects.",
+      "pacing": "Use setup, anticipation, impact and a short reaction; avoid copying compilation length into a Reel.",
+      "avoid": "Do not reuse the recognizable character designs, drawing-hand gimmick or specific jokes."
+    },
+    {
+      "id": "kevin",
+      "name": "Kevin Parry",
+      "platform": "youtube",
+      "handle": "@kevinbparry",
+      "url": "https://www.youtube.com/@kevinbparry",
+      "max_cases": 2,
+      "format": "physical performance and visual illusion",
+      "story": "An instantly legible physical premise is varied or transformed into an unexpected visual result.",
+      "animation": "Study body mechanics, contact, matched framing and material behavior; treat live-action/VFX references separately from rendered animation.",
+      "narration": "Consider a visual-first reveal with sparing explanation.",
+      "pacing": "Build anticipation before the transformation and make the result readable; exact edit timings require direct viewing.",
+      "avoid": "Do not clone a specific illusion, performance, costume, source footage or exact transition."
+    }
+  ],
+  "recipes": [
+    {
+      "id": "silent-escalation",
+      "sources": [
+        "simon",
+        "alan",
+        "pencil"
+      ],
+      "pattern": "Clear ordinary goal \u2192 three materially different failed attempts \u2192 ironic successful workaround",
+      "originality": "Invent a different setting, cast, prop, obstacle and final consequence."
+    },
+    {
+      "id": "mystery-reframed",
+      "sources": [
+        "explanators",
+        "simon"
+      ],
+      "pattern": "Show an unexplained consequence \u2192 plant readable clues \u2192 reveal a motive that reinterprets the opening",
+      "originality": "Exclude the source's cryosleep, robot and romance scenario; use unrelated stakes and ending."
+    },
+    {
+      "id": "physical-loop",
+      "sources": [
+        "kevin",
+        "pencil"
+      ],
+      "pattern": "Physical challenge \u2192 unexpected object behavior \u2192 escalating reactions \u2192 loopable return to the opening pose",
+      "originality": "Create a new mechanism and performance; do not reproduce a source illusion."
+    },
+    {
+      "id": "wonder-adventure",
+      "sources": [
+        "kurz",
+        "alan"
+      ],
+      "pattern": "Concrete curiosity \u2192 character-led discoveries \u2192 scale or perspective reversal \u2192 emotional payoff",
+      "originality": "Verify any facts separately and create original visual metaphors, characters and scene layouts."
+    },
+    {
+      "id": "mechanism-comedy",
+      "sources": [
+        "zack",
+        "kevin"
+      ],
+      "pattern": "Everyday question \u2192 visible mechanism \u2192 surprising but grounded consequence \u2192 comic reaction",
+      "originality": "Use a new question and mechanism; popularity is not factual verification."
+    }
+  ]
+}

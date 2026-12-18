@@ -1,84 +1,76 @@
 # ClipFlow
 
-Private Windows content operations studio. **Step 2: automatic discovery and ranking.** FastAPI, React, TypeScript, Vite, SQLite and a durable local worker. No accounts, API keys, subscriptions or model downloads required. No footage is downloaded, edited or published.
+ClipFlow is a local-first Windows studio for discovering source-video candidates, reviewing rights, creating short-form drafts, and managing campaign workflows. The application combines a FastAPI backend and SQLite-backed workers with a React/TypeScript dashboard. It is designed for local use, not as a hosted service.
 
-Open **Discovered Clips** or **Streamers**, click **Start discovery automation**, and leave the app running. Enabled synthetic and local providers discover, rank and select candidates every 30 minutes. **Discover now** queues an immediate metadata check. Fictional synthetic records are labelled; local media rights start unknown. Candidate handoffs wait for Step 3 and appear in Processing Queue. Use **Providers & history**, **Discovery settings**, **Explain score**, and **Manage permission** for controls and evidence. Publishing stays disabled.
+## Features
 
-For local files, use `media/inbox/` and optional `.mp4.clipflow.json` sidecars. See [discovery guide](docs/discovery.md) for metadata, scoring formulas, rights states, polling and budgets. Existing Step 1 data upgrades automatically through additive migrations. The previous default database may be emergency-stopped from verification; Start explicitly enables automation.
+- Discover and rank metadata candidates from configured and local sources.
+- Record source permissions and rights evidence before processing or making artifacts available.
+- Create campaign-based clips with local transcription, optional commentary or narration, captions, rendering, and quality checks.
+- Manage durable jobs, review queues, business records, and local notifications.
+- Keep synthetic examples and simulated business outcomes separate from source media and financial records.
 
-## Launch on this computer
+## Technology and architecture
 
-Double-click **Launch-ClipFlow.cmd** in this folder. It starts the backend, serves the built frontend, starts the background worker and opens your default browser at **http://127.0.0.1:8765**.
+| Area | Technologies |
+|---|---|
+| Backend and API | Python 3.11+, FastAPI, Pydantic |
+| Dashboard | React, TypeScript, Vite |
+| State and jobs | SQLite, additive migrations, persistent local workers |
+| Media | FFmpeg, optional local Faster Whisper / llama.cpp models, Windows speech |
 
-Or from PowerShell:
+`backend/discovery/` handles providers, permissions, scoring, and candidate selection. `backend/generation/` contains transcription, commentary, rendering, and artifact handling. `backend/business/`, `backend/youtube/`, and `backend/studio/` hold their respective workflows; `frontend/src/` implements the dashboard. `launcher.py` starts the local API, built frontend, and worker in one process.
 
-```powershell
-cd C:\Users\Ankit\Documents\Smth\clipflow
-.\.venv\Scripts\python.exe launcher.py
-```
+## Prerequisites and installation
 
-Keep the launcher window open. Press **Ctrl+C** for a clean shutdown. Emergency stop blocks discovery and processing but leaves the application running. A fresh database starts idle; Start automation enables scheduled discovery. **Run demo job** and **Test retry** still exercise the original worker demo handlers. The overview's Synthetic demo view changes illustrative metrics/rows only; stored discovery results have their own source labels. Controls always operate the real local queue.
-
-```powershell
-# Check without starting; no installation happens automatically.
-.\.venv\Scripts\python.exe launcher.py --check
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Launch-ClipFlow.ps1 -Check
-# Start without opening a browser, or choose a different loopback port.
-.\.venv\Scripts\python.exe launcher.py --no-browser --port 8766
-```
-
-If port 8765 is busy, the launcher prints an understandable error. It also holds an OS file lock per database, so another instance cannot recover or claim its running jobs. Locks release after crashes. The built client and API share one origin and one process; Node and a second web server are not needed for daily use.
-
-## Fresh setup / rebuild
-
-Use a standard Windows Python 3.11+ installation with pip and Node 22.12+ (this machine has Python 3.12.14 and Node 22.19.0). The MSYS Python on PATH has no pip and is not used. A virtual environment has already been created here using the existing Codex Python runtime; do not recreate it for routine use.
+The documented workflow uses Windows, Python 3.11 or newer, and Node.js 22.12 or newer. From a fresh checkout:
 
 ```powershell
-# Only on a fresh checkout, with your compatible Python executable:
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install --upgrade pip
+py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.lock.txt
 cd frontend
 npm.cmd ci
 npm.cmd run build
 cd ..
+```
+
+Optional speech, language, and media models are stored locally and are not part of this repository. Model setup is separate from application installation; review its requirements before downloading or configuring any model.
+
+## Start the application
+
+Double-click `Launch-ClipFlow.cmd`, or run:
+
+```powershell
 .\.venv\Scripts\python.exe launcher.py
 ```
 
-If the reused Codex runtime moves or is removed, recreate `.venv` with a regular Windows Python installation. Runtime data lives in `data/clipflow.db`; future generated media belongs in `media/`. Both are ignored by Git. Back up the database while ClipFlow is stopped, or use SQLite's backup API; copying only the main database while it is running can lose WAL transactions.
+The dashboard binds to `127.0.0.1:8765`. Keep the process running while local jobs execute. Use `launcher.py --check` to check setup, `--port 8766` to choose another loopback port, or `--database PATH` to use an isolated database. For frontend development, run `npm.cmd run dev` in `frontend/`; Vite proxies API requests to the local backend.
 
-## Development and verification
+## Configuration and local data
+
+The standard launcher uses command-line options; no root `.env` file is needed. Owner-only Google workflows require `CLIPFLOW_OWNER_EMAIL` to be set in the launch environment, for example:
+
+```powershell
+$env:CLIPFLOW_OWNER_EMAIL = "your-owner-account@example.com"
+```
+
+The default database is `data/clipflow.db`; local media belongs under `media/`. Both locations are ignored by Git. Use a separate database path for tests and demonstrations. Back up the database while the app is stopped or use SQLite's backup API so WAL transactions are preserved.
+
+The local server intentionally binds to loopback and trusts the current Windows user; it is not a multi-user service. Do not expose it to a network or tunnel. Credentials, account state, source media, generated videos, model weights, and runtime databases must remain local.
+
+## Project status and limitations
+
+This is an actively developed application with functional local discovery, rights review, job management, and media-generation workflows. Optional models and compatible local media tooling are required for some generation features. External provider integrations and real account publishing remain gated or incomplete; successful local rendering is not evidence that a video was published. Consult the current module map for feature boundaries.
+
+ClipForge can optionally reuse a neighboring ClipFlow Python environment or model cache. ClipFlow itself does not require ClipForge or any other sibling project.
+
+## Development and documentation
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest tests -q --basetemp .cache/pytest-local
 cd frontend
 npm.cmd run build
-npm.cmd audit
 cd ..
-.\.venv\Scripts\python.exe -m pip_audit --cache-dir .cache/pip-audit
 ```
 
-Real browser tests require the app running with an isolated database:
-
-```powershell
-# Terminal 1
-.\.venv\Scripts\python.exe launcher.py --no-browser --database .cache/browser/clipflow.db
-# Terminal 2
-node tests/browser.mjs
-# Step 2 browser suite, using a separate isolated database:
-node tests/browser-step2.mjs
-```
-
-The browser runner reuses cached Chromium build 1255 when present; otherwise it uses Playwright's installed browser. On a different machine without a browser cache, run `frontend\node_modules\.bin\playwright.cmd install chromium` once. The runner saves screenshots to `docs/screenshots/`. Browser tests expect no real source-clip records and automation idle or emergency-stopped. Use a new test database if that condition changes.
-
-For frontend-only iteration, start the backend with the launcher, then run `npm.cmd run dev` from `frontend/` and visit `http://127.0.0.1:5173`. Vite proxies `/api` to port 8765. Rebuild before normal launcher use. Production client routes use URL hashes, so bookmarks and refresh work without a catch-all serving private files.
-
-## Safety and scope
-
-- Loopback binding, trusted Host validation, exact Origin allowlist, required custom mutation header, no permissive CORS, restrictive security headers and no embedded credentials.
-- Private local use trusts the Windows account. There is no multi-user login or protection against malicious software already running as that user. Never bind it to a public interface or tunnel it to the Internet.
-- Publishing is disabled in the database and rights gate. Only demo and metadata-discovery operations execute. Permission evidence, commercial reuse, commentary authorization, streamer matching, platform scope, restrictions, revocation and expiry gate future candidate handoffs.
-- Credential storage is a documented, fail-closed Windows Credential Manager interface, not an operational secret-storage adapter yet.
-- Discovery and ranking work for synthetic and local providers. External provider adapters use injected offline fixtures and cannot be enabled for live access. Analysis, transcription, commentary, rendering, publishing and analytics ingestion remain future modules.
-
-See [Step 2 completion report](docs/step-2-report.md), [discovery guide](docs/discovery.md), [Step 2 review](docs/reviews-step2.md), and the preserved [Step 1 report](docs/step-1-report.md).
+Browser tests use an isolated local database and the commands documented alongside the test scripts. See [module map](docs/modules.md), [architecture](docs/architecture.md), and [discovery guide](docs/discovery.md) for implementation details and known boundaries.

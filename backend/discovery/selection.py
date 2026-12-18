@@ -39,15 +39,25 @@ def select_candidates(db,config,clock,guard=lambda:True):
             for category in sorted(pools,key=lambda k:-(pools[k][0]['score'] if pools[k] else -1)):
                 if pools[category]:
                     ordered.append(pools[category].popleft())
+        authorized=set()
+        current=conn.execute("SELECT o.config_json FROM business_opportunities o JOIN campaigns c ON c.id=o.generation_campaign_id WHERE c.active=1 AND o.state='eligible'").fetchone()
+        if current:
+            from backend.business.models import Opportunity
+            from backend.business.service import Business
+            from backend.workers.queue import Queue
+            opportunity=Opportunity.model_validate_json(current[0])
+            if opportunity.auto_generate and not Business(db,Queue(db),clock).gate(opportunity): authorized=set(opportunity.authorized_clip_ids)
         for row in ordered:
             reason=None
+            from backend.production import enabled
+            if enabled(conn) and row['provenance'] in ('synthetic','validation'): continue
             if row['category'] not in config.categories or (config.languages and row['language'] not in config.languages):
                 reason='preference_filtered'
             elif not row['available']:
                 reason='unavailable'
             elif row['published_at'] is None or row['duration'] is None:
                 reason='metadata_incomplete'
-            elif row['score']<config.min_score:
+            elif row['score']<config.min_score and row['clip_id'] not in authorized:
                 reason='below_threshold'
             elif row['published_at'] is not None and now-row['published_at']>config.max_age_hours*3600:
                 reason='stale'
@@ -74,7 +84,7 @@ def select_candidates(db,config,clock,guard=lambda:True):
             now_text=timestamp()
             conn.execute('INSERT INTO candidate_tasks VALUES(?,?,?,?,?,?,?,?,?,?)',
                 (str(uuid4()),row['clip_id'],'queued','synthetic' if row['provenance']=='synthetic' else 'real',
-                 'Awaiting Step 3 executor; publishing disabled',reserve,cost,day,now_text,now_text))
+                 'Synthetic discovery metadata has no source media' if row['provenance']=='synthetic' else 'Awaiting active campaign render; publishing disabled',reserve,cost,day,now_text,now_text))
             conn.execute("UPDATE discovered_metadata SET selection_status='queued' WHERE clip_id=?",(row['clip_id'],))
             creator_counts[row['streamer_id']]=creator_counts.get(row['streamer_id'],0)+1
             category_counts[row['category']]=category_counts.get(row['category'],0)+1

@@ -40,8 +40,8 @@ export function FutureCandidates() {
         <div>
           <h2>Future processing handoffs</h2>
           <p>
-            Durable selections awaiting Step 3. No media processing or
-            publishing executor is active.
+            Eligible local selections render with the active campaign. Synthetic
+            discovery metadata has no footage. Live publishing is disabled.
           </p>
         </div>
         <span className="badge">{rows.length} latest records</span>

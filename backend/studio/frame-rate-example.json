@@ -1,0 +1,18 @@
+{
+  "channel_id": "scene-decoded",
+  "topic": "Frame rate changes motion sampling, not object speed",
+  "format": "short",
+  "sources": [
+    {"url":"https://www.adobe.com/creativecloud/video/discover/frame-rate.html","excerpt":"Frame rate is the measurement of how quickly a number of frames appears within a second"},
+    {"url":"https://ffmpeg.org/ffmpeg-filters.html","excerpt":"Convert the video to specified constant frame rate by duplicating or dropping frames as necessary."}
+  ],
+  "facts": [
+    {"claim":"Frame rate counts frames displayed per second. This original animation compares position sampling at 24 FPS and 60 FPS, with equal motion speed and a 60 FPS output. Animation-code timing is the primary evidence for this demonstration, not a claim about photographed film.","sources":[0,1]},
+    {"claim":"Changing an output frame rate by duplicating existing frames does not capture new moments of motion. FFmpeg documents its fps filter as dropping or duplicating frames to obtain the requested rate. This is distinct from motion interpolation.","sources":[0,1]}
+  ],
+  "script": "Can extra frames change how movement looks? Watch the two rings. The upper ring updates its position twenty four times per second. The lower ring updates sixty times. Both travel at the same speed. Frame rate counts pictures per second, not how fast an object moves. These rings are an original animation, not footage from a movie. Adding duplicate frames changes a file's frame count, but those copies do not capture new moments. Look at the steps in the motion.",
+  "research_evidence": "Official Adobe frame-rate definition and FFmpeg fps documentation checked against original animation timing. Equal speed and quantized position updates follow the authored render expressions. No third-party movie footage or music used; research interpretation and final video require editorial review.",
+  "use_local_ai": true,
+  "visual": "frame_rate_demo",
+  "disclosure": "Original educational animation with local AI-assisted copy and synthetic narration. Not movie footage."
+}

@@ -34,6 +34,10 @@ import "./style.css";
 import { DiscoveryWorkbench } from "./discovery/Workbench";
 import { DiscoverySettings } from "./discovery/Settings";
 import { FutureCandidates } from "./discovery/Candidates";
+import { GenerationStudio } from "./generation/Studio";
+import { OriginalStudio } from "./generation/OriginalStudio";
+import { BusinessBoard } from "./business/Board";
+import { YouTubeConnection,YouTubeReports,AttentionStrip } from "./business/YouTube";
 
 const pages: [string, LucideIcon][] = [
   ["Overview", LayoutDashboard],
@@ -41,6 +45,13 @@ const pages: [string, LucideIcon][] = [
   ["Discovered Clips", Clapperboard],
   ["Processing Queue", ListVideo],
   ["Generated Videos", Film],
+  ["Original Studio", WandSparkles],
+  ["Distribution", Radio],
+  ["Campaigns", Clapperboard],
+  ["Action Required", Check],
+  ["Earnings", Activity],
+  ["Account Setup", ShieldCheck],
+  ["YouTube", Play],
   ["Publishing Calendar", CalendarDays],
   ["Analytics", Activity],
   ["Automation", Zap],
@@ -48,6 +59,11 @@ const pages: [string, LucideIcon][] = [
   ["System Logs", Terminal],
 ];
 type Job = {
+  display_operation?: string;
+  campaign_name?: string;
+  progress?: {stage?: string};
+  received_bytes?: number;
+  expected_bytes?: number;
   operation?: string;
   provider_id?: string;
   id: string;
@@ -67,6 +83,8 @@ type Overview = {
   activity: Log[];
 };
 type Health = {
+  production: boolean;
+  database_name: string;
   database: string;
   worker: string;
   ffmpeg: string;
@@ -264,15 +282,33 @@ function App() {
                 </span>
                 <span>
                   <strong>
-                    {j.operation === "discovery"
-                      ? "Discovery · " + j.provider_id
-                      : pretty(j.kind)}
+                    {j.display_operation === "platform_audio"
+                      ? "Audio delivery copy"
+                      : j.display_operation === "creative_research"
+                      ? "Creative research"
+                      : j.display_operation === "download"
+                      ? "Asset download"
+                      : j.display_operation === "original"
+                      ? "Original video · " + j.campaign_name
+                      : j.display_operation === "render"
+                      ? "Video render · " + j.campaign_name
+                      : j.operation === "discovery"
+                        ? "Discovery · " + j.provider_id
+                        : pretty(j.kind)}
                   </strong>
                   <small>
                     {j.id.slice(0, 8)} ·{" "}
-                    {j.operation === "discovery"
-                      ? "Metadata only"
-                      : "Harmless test"}
+                    {j.display_operation === "platform_audio" || j.display_operation === "creative_research"
+                      ? (j.progress?.stage || "Runs independently in the background")
+                      : j.display_operation === "download"
+                      ? `${Math.round(100 * (j.received_bytes || 0) / (j.expected_bytes || 1))}% · resumes from saved bytes`
+                      : j.display_operation === "original"
+                      ? "Background generation · progress in Original Studio"
+                      : j.display_operation === "render"
+                      ? "Campaign media generation"
+                      : j.operation === "discovery"
+                        ? "Metadata only"
+                        : "Harmless test"}
                   </small>
                 </span>
               </td>
@@ -310,7 +346,7 @@ function App() {
         <div className="empty">
           <ListVideo size={28} />
           <strong>Your queue is clear</strong>
-          <p>Run a harmless demo job to verify the pipeline.</p>
+          <p>Import an authorized campaign source to begin processing.</p>
         </div>
       )}
     </div>
@@ -353,7 +389,7 @@ function App() {
         <div className="sidebar-bottom">
           <ShieldCheck size={18} />
           <div>
-            Private by design<small>Publishing is disabled</small>
+            Private by design<small>Private-first YouTube</small>
           </div>
         </div>
         <div className="sidebar-footer">
@@ -428,10 +464,9 @@ function App() {
           <div className="foundation-note">
             <ShieldCheck size={17} />
             <span>
-              <strong>Discovery mode</strong> · Real platform integrations are
-              not connected. Publishing is disabled.
+              <strong>{health?.production?'Production workspace':'Local workspace'}</strong> · {health?.database_name||'Connecting'} · YouTube uploads start private; public posting requires explicit approval.
             </span>
-            <label>
+            <label hidden={health?.production!==false}>
               <input
                 type="checkbox"
                 checked={demo}
@@ -440,6 +475,7 @@ function App() {
               Synthetic demo view
             </label>
           </div>
+          <AttentionStrip/>
           {demo && (
             <div className="demo-banner">
               Synthetic demonstration data · Sample metrics and rows are
@@ -524,11 +560,12 @@ function App() {
                   {queueTable}
                   <div className="panel-footer">
                     <span>
-                      <ShieldCheck size={14} /> Metadata discovery and demo jobs
+                      <ShieldCheck size={14} /> Authorized source processing
                     </span>
                     <button
                       className="text-button"
                       disabled={busy || !overview}
+                      hidden={health?.production!==false}
                       onClick={() =>
                         void action("jobs", { kind: "demo_success" })
                       }
@@ -684,6 +721,7 @@ function App() {
                     Retry failed jobs
                   </button>
                   <button
+                    hidden={health?.production!==false}
                     disabled={busy}
                     onClick={() =>
                       void action("jobs", { kind: "demo_success" })
@@ -693,6 +731,7 @@ function App() {
                   </button>
                   <button
                     className="secondary"
+                    hidden={health?.production!==false}
                     disabled={busy}
                     onClick={() =>
                       void action("jobs", {
@@ -738,7 +777,7 @@ function App() {
               <h2>Local environment</h2>
               <dl>
                 <dt>Application</dt>
-                <dd>ClipFlow 0.2.0 · Step 2</dd>
+                <dd>ClipFlow · Business automation milestone</dd>
                 <dt>Connection</dt>
                 <dd>Loopback only · {location.origin}</dd>
                 <dt>Database</dt>
@@ -747,8 +786,7 @@ function App() {
                 <dd>{health?.ffmpeg || "Checking"}</dd>
                 <dt>Credential storage</dt>
                 <dd>
-                  Windows Credential Manager interface prepared; no credentials
-                  stored
+                  Windows user-bound DPAPI · OAuth preparation only
                 </dd>
                 <dt>Publishing accounts</dt>
                 <dd>None connected · Publishing disabled</dd>
@@ -761,6 +799,13 @@ function App() {
             </section>
           )}
           {page === "System Logs" && <Logs />}
+          {page === "Generated Videos" && <GenerationStudio />}
+          {page === "Original Studio" && <OriginalStudio />}
+          {page === "Distribution" && <OriginalStudio distribution />}
+          {["Campaigns","Action Required","Earnings","Account Setup"].includes(page)&&<BusinessBoard key={page} page={page}/>}
+          {page==="YouTube"&&<YouTubeConnection/>}
+          {page==="Analytics"&&<YouTubeReports/>}
+          {page==="Publishing Calendar"&&<YouTubeReports calendar/>}
           {page === "Processing Queue" && <FutureCandidates />}
           {page === "Settings" && <DiscoverySettings />}
           {["Streamers", "Discovered Clips"].includes(page) && (
@@ -774,6 +819,11 @@ function App() {
             "System Logs",
             "Streamers",
             "Discovered Clips",
+            "Generated Videos",
+            "Original Studio","Distribution",
+            "Campaigns","Action Required","Earnings","Account Setup",
+            "YouTube",
+            "Analytics","Publishing Calendar",
           ].includes(page) && <Collection page={page} demo={demo} />}
           <footer className="main-footer">
             ClipFlow Studio{" "}

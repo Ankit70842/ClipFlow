@@ -34,6 +34,9 @@ class DiscoveryEngine:
         return config.model_dump()
 
     def configure_provider(self,provider_id,enabled,interval_seconds=1800,local_folder=None):
+        from backend.production import enabled as production_enabled
+        with self.db.connect() as check:
+            if enabled and provider_id=='synthetic' and production_enabled(check): raise ValueError('Synthetic discovery is disabled in production')
         if not 300<=interval_seconds<=86400:
             raise ValueError('Polling interval must be between five minutes and one day')
         with self.db.connect() as conn:

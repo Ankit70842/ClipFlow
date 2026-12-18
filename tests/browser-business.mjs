@@ -1,0 +1,36 @@
+import {chromium} from '../frontend/node_modules/playwright/index.mjs';
+import {existsSync,mkdirSync,writeFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+const binary=process.env.LOCALAPPDATA+'/ms-playwright/chromium-1255/chrome-win64/chrome.exe';
+const browser=await chromium.launch({headless:true,...(existsSync(binary)?{executablePath:binary}:{})});
+const context=await browser.newContext({viewport:{width:1440,height:1100},permissions:['clipboard-read','clipboard-write']});
+const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
+try{
+ await page.goto('http://127.0.0.1:8765/#Campaigns');
+ await page.getByRole('heading',{name:'Campaigns',exact:true,level:2}).waitFor();
+ await page.getByText('Official marketplace research', {exact:false}).click();
+ await page.getByRole('heading',{name:'Plancks',exact:true}).waitFor();
+ assert.equal(await page.getByRole('heading',{name:'ClipConnect',exact:true}).count(),1);
+ await page.getByRole('link',{name:'Action Required',exact:true}).click();
+ await page.getByRole('heading',{name:'Action Required',exact:true,level:2}).waitFor();
+ const video=page.locator('video').first();await video.waitFor();
+ await page.waitForFunction(()=>document.querySelector('video')?.readyState>=1);
+ assert.equal(await video.evaluate(v=>v.videoWidth),1080);assert.equal(await video.evaluate(v=>v.videoHeight),1920);
+ await video.evaluate(async v=>{v.muted=true;await v.play();await new Promise(resolve=>v.requestVideoFrameCallback(resolve));v.pause()});
+ await page.getByRole('button',{name:'Copy all metadata',exact:true}).first().click();
+ await page.getByRole('button',{name:'Copied',exact:true}).first().waitFor();
+ assert.ok((await page.evaluate(()=>navigator.clipboard.readText())).includes('description'));
+ assert.equal(await page.getByRole('link',{name:'Download video',exact:true}).count(),1);
+ assert.equal(await page.getByRole('textbox',{name:'Published URL',exact:true}).count(),1);
+ const url=await video.getAttribute('src');const response=await page.request.get('http://127.0.0.1:8765'+url,{headers:{Range:'bytes=0-1023'}});assert.equal(response.status(),206);
+ mkdirSync('docs/screenshots/business',{recursive:true});await page.screenshot({path:'docs/screenshots/business/actions.png',fullPage:true});
+ await page.getByRole('link',{name:'Earnings',exact:true}).click();
+ await page.getByRole('heading',{name:'Recorded money / simulated money',exact:true}).waitFor();
+ await page.getByText('simulated:INR',{exact:false}).waitFor();
+ await page.getByRole('link',{name:'Account Setup',exact:true}).click();
+ await page.getByRole('heading',{name:'Setup checklist',exact:true}).waitFor();
+ assert.ok(await page.getByText('No accounts or credentials required now.',{exact:false}).count());
+ assert.deepEqual(errors,[]);
+ writeFileSync('docs/business-browser.json',JSON.stringify({marketplaces:11,action_video_playable:true,dimensions:[1080,1920],copy_metadata:true,download:true,published_url_entry:true,byte_range_status:response.status(),simulated_earnings_separate:true,setup_no_credentials:true,errors},null,2));
+ console.log('PASS marketplace research, Action Required video playback/copy/download/URL input, earnings segregation, setup wizard; no page errors');
+}finally{await browser.close();}
